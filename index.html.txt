@@ -1,0 +1,3709 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LabObserve">
+<title>LabObserve</title>
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   Palette : bleu marine profond, blanc, vert validation, 
+   orange attention, violet collectif, teal individuel
+   Typographie : system-ui (San Francisco sur iPad)
+   Approche : grille d'observation pro, calme, contrastée
+   ============================================================ */
+:root {
+  --bg:          #F0F2F5;
+  --surface:     #FFFFFF;
+  --surface2:    #E8EBF0;
+  --navy:        #1A2744;
+  --navy-soft:   #2C3D6A;
+  --teal:        #0A7E6E;       /* compétences individuelles */
+  --teal-light:  #E6F4F2;
+  --teal-mid:    #C0E5E0;
+  --violet:      #5B3FA6;       /* compétences collectives */
+  --violet-light:#EDE8F9;
+  --violet-mid:  #C9BEF0;
+  --green:       #2D9E5F;
+  --green-light: #E6F5ED;
+  --orange:      #D4710A;
+  --orange-light:#FEF0E0;
+  --red:         #C0392B;
+  --red-light:   #FCECEA;
+  --grey:        #8A94A6;
+  --grey-light:  #C8D0DC;
+  --grey-bg:     #E2E6ED;
+  --text:        #1A2744;
+  --text-soft:   #4A5568;
+  --text-muted:  #8A94A6;
+  --radius-sm:   8px;
+  --radius:      14px;
+  --radius-lg:   20px;
+  --shadow:      0 2px 8px rgba(26,39,68,.10);
+  --shadow-md:   0 4px 16px rgba(26,39,68,.14);
+  --safe-top:    env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left:   env(safe-area-inset-left, 0px);
+  --safe-right:  env(safe-area-inset-right, 0px);
+  --header-h:    64px;
+  --touch:       52px;   /* hauteur minimale zone tactile */
+}
+
+/* Reset */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.4;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+/* Safe area padding racine */
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+
+/* ============================================================ HEADER */
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--header-h);
+  padding: 0 20px;
+  background: var(--navy);
+  color: #fff;
+  flex-shrink: 0;
+  z-index: 100;
+}
+.app-header .logo {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.3px;
+  color: #fff;
+  flex-shrink: 0;
+}
+.app-header .logo span { color: #7EC8C0; }
+.app-header .header-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: rgba(255,255,255,.75);
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.app-header .header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.btn-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  border: none;
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  font-size: 20px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.btn-icon:active { background: rgba(255,255,255,.22); }
+
+/* ============================================================ VIEWS */
+.view { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+.view.active { display: flex; }
+
+/* ============================================================ SCROLLABLE CONTENT */
+.scroll-area {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px;
+}
+.scroll-area.pad-safe { padding-bottom: calc(80px + var(--safe-bottom)); }
+
+/* ============================================================ BUTTONS */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 8px;
+  height: var(--touch);
+  padding: 0 20px;
+  border-radius: var(--radius);
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .15s, transform .1s;
+  white-space: nowrap;
+}
+.btn:active { opacity: .8; transform: scale(.97); }
+.btn-primary { background: var(--navy); color: #fff; }
+.btn-teal    { background: var(--teal); color: #fff; }
+.btn-violet  { background: var(--violet); color: #fff; }
+.btn-ghost   { background: var(--surface2); color: var(--navy); }
+.btn-danger  { background: var(--red); color: #fff; }
+.btn-sm { height: 38px; font-size: 14px; padding: 0 14px; }
+.btn-full { width: 100%; }
+.btn-outline {
+  background: transparent;
+  border: 1.5px solid var(--navy);
+  color: var(--navy);
+}
+
+/* ============================================================ CARDS */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.card-pad { padding: 16px; }
+
+/* ============================================================ SECTION LABEL */
+.section-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+  margin-top: 20px;
+}
+.section-label:first-child { margin-top: 0; }
+
+/* ============================================================ BADGE */
+.badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 24px; min-width: 24px; padding: 0 7px;
+  border-radius: 20px;
+  font-size: 12px; font-weight: 700;
+}
+.badge-green  { background: var(--green-light);  color: var(--green); }
+.badge-orange { background: var(--orange-light); color: var(--orange); }
+.badge-grey   { background: var(--grey-bg);       color: var(--grey); }
+.badge-teal   { background: var(--teal-light);   color: var(--teal); }
+
+/* ============================================================ BOTTOM BAR */
+.bottom-bar {
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-top: 1px solid var(--surface2);
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   VIEW: HOME (accueil + liste séances)
+   ============================================================ */
+#view-home .home-logo-block {
+  text-align: center;
+  padding: 32px 0 24px;
+}
+#view-home .home-logo-big {
+  font-size: 36px; font-weight: 800; color: var(--navy);
+  letter-spacing: -1px;
+}
+#view-home .home-logo-big span { color: var(--teal); }
+#view-home .home-sub { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+
+.session-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin-bottom: 10px;
+  cursor: pointer;
+  min-height: var(--touch);
+}
+.session-card:active { transform: scale(.98); }
+.session-card .sc-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: var(--teal-light);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0;
+}
+.session-card .sc-info { flex: 1; min-width: 0; }
+.session-card .sc-title { font-weight: 600; font-size: 15px; }
+.session-card .sc-meta { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+.session-card .sc-status {
+  font-size: 12px; font-weight: 600;
+  padding: 4px 10px; border-radius: 20px;
+}
+.session-card .sc-status.active { background: var(--green-light); color: var(--green); }
+.session-card .sc-status.done   { background: var(--grey-bg); color: var(--grey); }
+.session-card .sc-delete {
+  width: 36px; height: 36px; flex-shrink: 0; margin-left: 2px;
+  border: none; border-radius: 10px; background: var(--surface2); color: var(--red);
+  font-size: 16px; display: flex; align-items: center; justify-content: center;
+}
+.session-card .sc-delete:active { background: var(--red-light); }
+
+/* ============================================================
+   VIEW: SETUP SÉANCE (étapes)
+   ============================================================ */
+.setup-step { display: none; }
+.setup-step.active { display: block; }
+
+.stepper {
+  display: flex; gap: 0;
+  margin-bottom: 20px;
+}
+.stepper-item {
+  flex: 1; height: 4px;
+  background: var(--grey-light);
+  border-radius: 2px;
+  margin: 0 2px;
+}
+.stepper-item.done   { background: var(--teal); }
+.stepper-item.active { background: var(--navy); }
+
+.form-group { margin-bottom: 16px; }
+.form-label { font-size: 14px; font-weight: 600; color: var(--text-soft); margin-bottom: 6px; display: block; }
+.form-input {
+  width: 100%; height: 48px;
+  border: 1.5px solid var(--grey-light);
+  border-radius: var(--radius-sm);
+  padding: 0 14px;
+  font-size: 16px;
+  background: var(--surface);
+  color: var(--text);
+  appearance: none;
+}
+.form-input:focus { outline: none; border-color: var(--teal); }
+.form-textarea {
+  width: 100%;
+  border: 1.5px solid var(--grey-light);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 15px;
+  background: var(--surface);
+  color: var(--text);
+  resize: none;
+  font-family: inherit;
+}
+
+/* Import zone */
+.import-zone {
+  border: 2px dashed var(--grey-light);
+  border-radius: var(--radius);
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+}
+.import-zone.drag-over { border-color: var(--teal); background: var(--teal-light); }
+.import-zone .iz-icon { font-size: 32px; margin-bottom: 8px; }
+.import-zone .iz-text { font-size: 15px; color: var(--text-soft); }
+.import-zone .iz-sub  { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+/* Liste élèves importés */
+.student-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px;
+  background: var(--navy);
+  color: #fff;
+  border-radius: 20px;
+  font-size: 14px;
+  margin: 4px;
+}
+
+/* Modèle de TP : compétence editor */
+.comp-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--surface2);
+}
+.comp-row:last-child { border-bottom: none; }
+.comp-scope-tag {
+  flex-shrink: 0;
+  font-size: 11px; font-weight: 700;
+  padding: 3px 8px; border-radius: 20px;
+  margin-top: 2px;
+}
+.comp-scope-tag.ind { background: var(--teal-light); color: var(--teal); }
+.comp-scope-tag.col { background: var(--violet-light); color: var(--violet); }
+.comp-info { flex: 1; }
+.comp-title { font-size: 15px; font-weight: 500; }
+.comp-weight { font-size: 12px; color: var(--text-muted); }
+.comp-actions { display: flex; gap: 6px; }
+
+/* ============================================================
+   VIEW: GROUPES (formation)
+   ============================================================ */
+.view-toggle {
+  display: flex;
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  margin-bottom: 16px;
+}
+.view-toggle-btn {
+  flex: 1; height: 38px;
+  border: none; border-radius: 6px;
+  font-size: 14px; font-weight: 600;
+  background: transparent; color: var(--text-muted);
+  cursor: pointer;
+}
+.view-toggle-btn.active { background: var(--surface); color: var(--navy); box-shadow: var(--shadow); }
+
+/* Grid groupes */
+.groups-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.group-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  cursor: pointer;
+}
+.group-card:active { transform: scale(.98); }
+.group-card-header {
+  padding: 12px 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.group-color-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+.group-card-title { font-weight: 700; font-size: 15px; flex: 1; }
+.group-card-progress { font-size: 13px; font-weight: 700; }
+.group-members { padding: 0 14px 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.member-chip {
+  font-size: 13px; padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 500;
+}
+.group-progress-bar {
+  height: 4px; background: var(--surface2);
+  margin: 0;
+}
+.group-progress-fill { height: 100%; border-radius: 2px; transition: width .3s; }
+
+/* Vue élèves liste */
+.student-list-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  cursor: pointer;
+  min-height: var(--touch);
+}
+.student-list-item:active { transform: scale(.98); }
+.sli-avatar {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 15px; flex-shrink: 0;
+  color: #fff;
+}
+.sli-info { flex: 1; }
+.sli-name { font-weight: 600; font-size: 15px; }
+.sli-group { font-size: 13px; color: var(--text-muted); }
+.sli-score { text-align: right; }
+.sli-score-num { font-weight: 700; font-size: 15px; }
+.sli-score-label { font-size: 11px; color: var(--text-muted); }
+
+/* ============================================================
+   VIEW: OBSERVATION GROUPE
+   ============================================================ */
+.obs-header {
+  background: var(--navy);
+  color: #fff;
+  padding: 14px 16px;
+  flex-shrink: 0;
+}
+.obs-header-top {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 8px;
+}
+.obs-group-name { font-size: 20px; font-weight: 700; }
+.obs-nav { display: flex; align-items: center; gap: 8px; }
+.obs-nav-btn {
+  height: 40px; min-width: 40px; padding: 0 12px;
+  border: 1.5px solid rgba(255,255,255,.3);
+  border-radius: 10px;
+  background: transparent; color: #fff;
+  font-size: 20px; font-weight: 500;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.obs-nav-btn:active { background: rgba(255,255,255,.15); }
+.obs-nav-btn:disabled { opacity: .3; }
+.obs-group-counter { font-size: 14px; color: rgba(255,255,255,.65); padding: 0 4px; }
+.obs-members-row {
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+.obs-member-tag {
+  font-size: 13px; padding: 4px 12px;
+  border-radius: 20px;
+  background: rgba(255,255,255,.15);
+  color: rgba(255,255,255,.9);
+}
+
+/* Bloc compétence collectif */
+.comp-block {
+  margin-bottom: 8px;
+}
+.comp-block-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.comp-block-header .cbh-icon { font-size: 18px; }
+.comp-block-header .cbh-title { font-weight: 700; font-size: 14px; flex: 1; }
+.comp-block-header .cbh-desc { font-size: 12px; opacity: .75; margin-top: 2px; }
+
+.comp-block.collective .comp-block-header { background: var(--violet-light); color: var(--violet); }
+.comp-block.individual  .comp-block-header { background: var(--teal-light);   color: var(--teal); }
+
+/* Sélecteur d'élève (individuel) */
+.student-selector {
+  display: flex; gap: 6px; padding: 10px 14px;
+  background: var(--teal-light);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.student-selector::-webkit-scrollbar { display: none; }
+.student-sel-btn {
+  flex-shrink: 0;
+  height: 38px; padding: 0 14px;
+  border-radius: 20px;
+  border: none;
+  background: rgba(10,126,110,.15);
+  color: var(--teal);
+  font-size: 14px; font-weight: 600;
+  cursor: pointer;
+}
+.student-sel-btn.active { background: var(--teal); color: #fff; }
+
+/* Ligne compétence */
+.comp-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--surface2);
+  min-height: 72px;
+}
+.comp-item:last-child { border-bottom: none; border-radius: 0 0 var(--radius) var(--radius); }
+.comp-item-info { flex: 1; min-width: 0; }
+.comp-item-title { font-size: 14px; font-weight: 600; }
+.comp-item-desc  { font-size: 12px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.comp-item-reason {
+  font-size: 11px; color: var(--orange);
+  font-weight: 600; margin-top: 3px;
+  display: flex; align-items: center; gap: 3px;
+}
+
+/* Boutons d'état */
+.state-buttons {
+  display: flex; gap: 5px; flex-shrink: 0;
+}
+.state-btn {
+  height: 44px; min-width: 72px; padding: 0 10px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  font-size: 13px; font-weight: 700;
+  cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px;
+  background: var(--surface2);
+  color: var(--text-muted);
+  transition: all .15s;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.state-btn .sb-icon { font-size: 16px; line-height: 1; }
+.state-btn .sb-label { font-size: 10px; font-weight: 700; }
+.state-btn:active { transform: scale(.93); }
+
+/* états actifs */
+.state-btn.s-reussi  { background: var(--green-light);  color: var(--green);  border-color: var(--green); }
+.state-btn.s-partiel { background: var(--orange-light); color: var(--orange); border-color: var(--orange); }
+.state-btn.s-non     { background: var(--red-light);    color: var(--red);    border-color: var(--red); }
+.state-btn.s-nonvu   { background: var(--grey-bg);      color: var(--grey);   border-color: var(--grey-light); }
+
+/* Compact mode (moins d'espace) */
+@media (max-width: 900px) {
+  .state-btn { min-width: 58px; height: 48px; }
+  .state-btn .sb-label { font-size: 9px; }
+}
+
+/* ============================================================
+   MODALE RAISON D'ERREUR
+   ============================================================ */
+.modal-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(10,15,30,.55);
+  z-index: 999;
+  align-items: flex-end;
+  padding-bottom: var(--safe-bottom);
+}
+.modal-overlay.open { display: flex; }
+.modal-sheet {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  background: var(--surface);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: 20px 20px calc(16px + var(--safe-bottom));
+  max-height: 70vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.modal-handle {
+  width: 36px; height: 4px;
+  background: var(--grey-light);
+  border-radius: 2px;
+  margin: 0 auto 16px;
+}
+.modal-title { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+.modal-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+.reason-btn {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; min-height: 48px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--grey-light);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px; font-weight: 500;
+  cursor: pointer; margin-bottom: 8px;
+  text-align: left;
+}
+.reason-btn:active { background: var(--surface2); }
+.reason-btn.selected { border-color: var(--orange); background: var(--orange-light); color: var(--orange); font-weight: 700; }
+.reason-btn .rb-icon { font-size: 18px; flex-shrink: 0; }
+
+/* ============================================================
+   VIEW: SYNTHÈSE
+   ============================================================ */
+.synth-kpi-row {
+  display: flex; gap: 10px; margin-bottom: 16px;
+}
+.synth-kpi {
+  flex: 1;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.synth-kpi .kpi-val { font-size: 28px; font-weight: 800; color: var(--navy); line-height: 1; }
+.synth-kpi .kpi-label { font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 4px; text-transform: uppercase; letter-spacing: .04em; }
+.synth-kpi.warn .kpi-val { color: var(--orange); }
+
+/* Barre de réussite compétence */
+.comp-bar-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--surface2);
+}
+.comp-bar-row:last-child { border-bottom: none; }
+.comp-bar-label { flex: 1; font-size: 14px; }
+.comp-bar-track {
+  width: 120px; height: 8px;
+  background: var(--surface2);
+  border-radius: 4px; overflow: hidden;
+}
+.comp-bar-fill {
+  height: 100%; border-radius: 4px;
+  background: var(--green);
+  transition: width .4s;
+}
+.comp-bar-fill.orange { background: var(--orange); }
+.comp-bar-pct { font-size: 13px; font-weight: 700; min-width: 36px; text-align: right; color: var(--text-soft); }
+.comp-bar-scope {
+  font-size: 11px; padding: 2px 6px; border-radius: 10px; font-weight: 700;
+}
+.comp-bar-scope.ind { background: var(--teal-light); color: var(--teal); }
+.comp-bar-scope.col { background: var(--violet-light); color: var(--violet); }
+
+/* Liste attention */
+.attention-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--surface2);
+  min-height: 52px;
+}
+.attention-row:last-child { border-bottom: none; }
+.attention-name { font-weight: 600; font-size: 14px; }
+.attention-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.attention-tag {
+  font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: 600;
+  background: var(--orange-light); color: var(--orange);
+}
+
+/* ============================================================
+   VIEW: BILAN PDF
+   ============================================================ */
+.pdf-preview {
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  margin: 0 auto;
+  max-width: 640px;
+  padding: 24px;
+}
+.pdf-header { border-bottom: 2px solid var(--navy); padding-bottom: 12px; margin-bottom: 16px; }
+.pdf-school { font-size: 12px; color: var(--text-muted); }
+.pdf-title { font-size: 20px; font-weight: 800; color: var(--navy); margin: 4px 0; }
+.pdf-student-name { font-size: 15px; font-weight: 600; }
+.pdf-note-block {
+  display: flex; align-items: center; gap: 16px;
+  background: var(--surface);
+  color: var(--navy);
+  border: 2px solid var(--navy);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+.pdf-note-val { font-size: 32px; font-weight: 900; line-height: 1; color: var(--navy); }
+.pdf-note-denom { font-size: 18px; opacity: .55; }
+.pdf-note-label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; opacity: .6; margin-bottom: 2px; }
+.pdf-section-title {
+  font-size: 13px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--text-muted);
+  margin: 14px 0 8px;
+}
+table.pdf-table {
+  width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed;
+}
+table.pdf-table col.col-comp   { width: 32%; }
+table.pdf-table col.col-result { width: 19%; }
+table.pdf-table col.col-comment{ width: 49%; }
+table.pdf-table th {
+  text-align: left; padding: 6px 10px;
+  background: var(--surface2); font-weight: 700;
+  font-size: 11px; text-transform: uppercase; letter-spacing: .04em;
+}
+table.pdf-table td { padding: 8px 10px; border-bottom: 1px solid var(--surface2); vertical-align: top; }
+table.pdf-table tr:last-child td { border-bottom: none; }
+.pdf-result-chip {
+  display: inline-block; white-space: nowrap;
+  font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px;
+}
+.pdf-result-chip.r { background: var(--green-light); color: var(--green); }
+.pdf-result-chip.p { background: var(--orange-light); color: var(--orange); }
+.pdf-result-chip.n { background: var(--red-light); color: var(--red); }
+.pdf-result-chip.nv { background: var(--grey-bg); color: var(--grey); }
+.pdf-advice-block {
+  background: var(--teal-light);
+  border-left: 4px solid var(--teal);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 12px 14px;
+  margin: 10px 0;
+}
+.pdf-advice-block .tbl-title { font-weight: 700; font-size: 13px; color: var(--teal); margin-bottom: 6px; }
+.pdf-advice-block ul { padding-left: 18px; font-size: 13px; }
+.pdf-advice-block li { margin-bottom: 4px; }
+.pdf-footer { font-size: 11px; color: var(--grey); text-align: center; margin-top: 20px; }
+
+/* ============================================================
+   FORMATION GROUPES (modale)
+   ============================================================ */
+.group-formation {
+  display: flex; gap: 10px; flex-wrap: wrap;
+}
+.gf-student-chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 12px;
+  background: var(--surface2);
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: grab;
+  user-select: none;
+}
+.gf-student-chip.assigned { opacity: .4; }
+.gf-student-chip.in-group { background: var(--navy); color: #fff; }
+
+.gf-group-slot {
+  background: var(--surface2);
+  border-radius: var(--radius);
+  padding: 12px;
+  min-height: 80px;
+  margin-bottom: 10px;
+}
+.gf-group-slot-title { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px; }
+.gf-group-members { display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; }
+
+/* ============================================================
+   NOTIFICATIONS TOAST
+   ============================================================ */
+.toast-container {
+  position: fixed; top: calc(var(--header-h) + var(--safe-top) + 10px);
+  right: 16px; z-index: 9999;
+  display: flex; flex-direction: column; gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  background: var(--navy);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 14px; font-weight: 500;
+  box-shadow: var(--shadow-md);
+  animation: toast-in .2s ease;
+  pointer-events: none;
+}
+.toast.success { background: var(--green); }
+.toast.warn    { background: var(--orange); }
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ============================================================
+   LOADER
+   ============================================================ */
+.loader-overlay {
+  position: fixed; inset: 0;
+  background: rgba(240,242,245,.92);
+  z-index: 10000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px;
+}
+.loader-spinner {
+  width: 40px; height: 40px;
+  border: 3px solid var(--grey-light);
+  border-top-color: var(--teal);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============================================================
+   CONFIRM DIALOG
+   ============================================================ */
+.confirm-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(10,15,30,.5);
+  z-index: 1000;
+  align-items: center; justify-content: center;
+  padding: 20px;
+}
+.confirm-overlay.open { display: flex; }
+.confirm-box {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 24px;
+  max-width: 380px; width: 100%;
+  box-shadow: var(--shadow-md);
+  text-align: center;
+}
+.confirm-box h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+.confirm-box p { font-size: 14px; color: var(--text-soft); margin-bottom: 20px; }
+.confirm-actions { display: flex; gap: 10px; }
+
+/* ============================================================
+   SETTINGS / PARAMÈTRES
+   ============================================================ */
+.settings-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--surface2);
+  min-height: var(--touch);
+}
+.settings-row:last-child { border-bottom: none; }
+.settings-row-label { flex: 1; font-size: 15px; }
+.settings-row-desc { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+.pick-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;border-bottom:1px solid var(--surface2);cursor:pointer}
+.pick-row input{width:24px;height:24px;flex-shrink:0}
+.pick-label{flex:1;font-size:15px;font-weight:600}
+.pick-label small{display:block;font-weight:400;color:var(--text-muted);font-size:12px}
+.obs-progress{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:rgba(255,255,255,.85)}
+.obs-progress-bar{flex:1;height:6px;background:rgba(255,255,255,.2);border-radius:3px;overflow:hidden}
+.obs-progress-fill{height:100%;background:#7EC8C0;transition:width .2s}
+
+.filter-bar{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;margin-bottom:6px}
+#view-home .bottom-bar{flex-wrap:wrap}
+#view-home .bottom-bar .btn-ghost{flex:1}
+[data-act]{cursor:pointer;touch-action:manipulation} /* iOS Safari : sans cursor:pointer, les clics délégués sur des div/span ne remontent pas */
+.sketch-canvas{width:100%;height:120px;display:block;border:1.5px solid var(--grey-light);border-radius:var(--radius-sm);background:#fff;touch-action:none}
+.bilan-check{width:24px;height:24px;flex-shrink:0;margin-right:2px}
+.reason-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:var(--surface2);color:var(--text);border-radius:20px;font-size:13px}
+</style>
+</head>
+<body>
+
+<!-- ============================================================ APP SHELL -->
+<div id="app">
+
+  <!-- HEADER -->
+  <header class="app-header" id="app-header">
+    <div class="logo">Lab<span>Observe</span></div>
+    <div class="header-title" id="header-title"></div>
+    <div class="header-actions" id="header-actions"></div>
+  </header>
+
+  <!-- VIEW: ACCUEIL -->
+  <div class="view active" id="view-home">
+    <div class="scroll-area">
+      <div class="home-logo-block">
+        <div class="home-logo-big">Lab<span>Observe</span></div>
+        <div class="home-sub">Observation des compétences en TP</div>
+      </div>
+
+      <div class="section-label">Séances en cours</div>
+      <div id="active-sessions-list"></div>
+
+      <div class="section-label">Séances terminées</div>
+      <div id="done-sessions-list"></div>
+
+      <div style="height:16px"></div>
+    </div>
+    <div class="bottom-bar">
+      <button class="btn btn-primary btn-full" data-act="showSetup">＋ Nouvelle séance</button>
+      <button class="btn btn-ghost" data-act="pickRosterFile">👥 Importer élèves</button>
+      <button class="btn btn-ghost" data-act="pickProjectFile">⬆ Importer projet</button>
+      <button class="btn btn-ghost" data-act="exportProjects">⬇ Exporter projet</button>
+      <button class="btn btn-ghost" data-act="showView" data-args='["view-settings"]' style="min-width:52px">⚙</button>
+    </div>
+  </div>
+
+  <!-- VIEW: SETUP SÉANCE -->
+  <div class="view" id="view-setup">
+    <div class="scroll-area pad-safe" id="setup-scroll">
+      <div class="stepper" id="setup-stepper">
+        <div class="stepper-item active" id="step-ind-0"></div>
+        <div class="stepper-item" id="step-ind-1"></div>
+        <div class="stepper-item" id="step-ind-2"></div>
+        <div class="stepper-item" id="step-ind-3"></div>
+      </div>
+
+      <!-- ÉTAPE 0: Infos générales -->
+      <div class="setup-step active" id="setup-step-0">
+        <div class="section-label">Informations de la séance</div>
+        <div class="form-group">
+          <label class="form-label">Titre du TP *</label>
+          <input class="form-input" id="setup-tp-title" placeholder="ex. Masse volumique" maxlength="80">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Classe / groupe *</label>
+          <select class="form-input" id="setup-unit" data-change="onUnitSelect"></select>
+          <div id="setup-roster-empty" class="card card-pad" style="display:none">
+            <div style="margin-bottom:10px">Aucun élève en mémoire. Importez d'abord votre liste (JSON ClassManager ou CSV Pronote).</div>
+            <button class="btn btn-primary" data-act="pickRosterFile">👥 Importer les élèves</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Modèle de grille</label>
+          <select class="form-input" id="setup-template-select" data-change="onTemplateSelect">
+            <option value="">— Créer une nouvelle grille —</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ÉTAPE 1: Élèves -->
+      <div class="setup-step" id="setup-step-1">
+        <div class="section-label">Élèves de la séance</div>
+        <div style="font-size:14px;color:var(--text-muted);margin-bottom:12px">Liste issue de la classe ou du groupe choisi : retirez un élève ou ajoutez-en un manuellement.</div>
+        <div style="display:flex;gap:8px">
+          <input class="form-input" id="manual-student-input" placeholder="Prénom NOM" style="flex:1">
+          <button class="btn btn-ghost" data-act="addManualStudent">Ajouter</button>
+        </div>
+        <div id="student-chips" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:6px"></div>
+      </div>
+
+      <!-- ÉTAPE 2: Grille de compétences -->
+      <div class="setup-step" id="setup-step-2">
+        <div class="section-label">Compétences collectives</div>
+        <div id="comp-list-col"></div>
+        <button class="btn btn-ghost btn-sm" data-act="addComp" data-args='["collective"]' style="margin-bottom:16px">＋ Ajouter une compétence collective</button>
+
+        <div class="section-label">Compétences individuelles</div>
+        <div id="comp-list-ind"></div>
+        <button class="btn btn-ghost btn-sm" data-act="addComp" data-args='["individual"]'>＋ Ajouter une compétence individuelle</button>
+        <button class="btn btn-ghost btn-sm" data-act="promptSaveTemplate" style="margin-top:10px">💾 Enregistrer cette grille dans la bibliothèque</button>
+
+        <div class="form-group" style="margin-top:20px">
+          <label class="form-label">Paramètres de notation</label>
+          <div class="card">
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label">Points pour « Partiel »</div>
+              </div>
+              <select class="form-input" id="setup-partial-pts" style="width:120px">
+                <option value="0.5">½ point</option>
+                <option value="0.75">¾ point</option>
+                <option value="0.25">¼ point</option>
+                <option value="0">0 point</option>
+              </select>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label">Calcul « Non vu »</div>
+              </div>
+              <select class="form-input" id="setup-nonvu-mode" style="width:160px">
+                <option value="exclude">Exclu du calcul</option>
+                <option value="zero">Compté 0</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top:20px">
+          <label class="form-label">Barème final</label>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:14px;color:var(--text-muted)">Note sur</span>
+            <input type="number" class="form-input" id="setup-notemax" value="20" min="1" max="1000" step="1" style="width:90px" data-input="setGridParam" data-args='["noteMax"]'>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Conseils automatiques dans le PDF</label>
+          <div class="view-toggle" id="setup-advice-seg">
+            <button type="button" class="view-toggle-btn" data-act="setAdviceOption" data-args='[true]'>Oui</button>
+            <button type="button" class="view-toggle-btn" data-act="setAdviceOption" data-args='[false]'>Non</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ÉTAPE 3: Formation des groupes -->
+      <div class="setup-step" id="setup-step-3">
+        <div id="group-formation-ui"></div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="btn btn-ghost" data-act="setupPrev" id="setup-prev-btn">← Retour</button>
+      <button class="btn btn-primary btn-full" data-act="setupNext" id="setup-next-btn">Suivant →</button>
+    </div>
+  </div>
+
+  <!-- VIEW: SESSION (groupes + élèves) -->
+  <div class="view" id="view-session">
+    <div class="view-toggle" style="margin:12px 12px 0">
+      <button class="view-toggle-btn active" id="vt-groups" data-act="switchSessionTab" data-args='["groups"]'>👥 Groupes</button>
+      <button class="view-toggle-btn" id="vt-students" data-act="switchSessionTab" data-args='["students"]'>👤 Élèves</button>
+    </div>
+    <div class="scroll-area pad-safe" id="session-scroll">
+      <div id="session-groups-view"></div>
+      <div id="session-students-view" style="display:none"></div>
+    </div>
+    <div class="bottom-bar">
+      <button class="btn btn-ghost" data-act="openGroupEditor">✎ Groupes</button>
+      <button class="btn btn-primary btn-full" data-act="showSynthese">📊 Résumé de séance</button>
+      <button class="btn btn-ghost" data-act="showConfirmEndSession">✓ Terminer</button>
+    </div>
+  </div>
+
+  <!-- VIEW: ÉDITION DES GROUPES (séance en cours) -->
+  <div class="view" id="view-groups-edit">
+    <div class="scroll-area pad-safe"><div id="group-edit-ui"></div></div>
+    <div class="bottom-bar">
+      <button class="btn btn-ghost" data-act="cancelGroupEdit">Annuler</button>
+      <button class="btn btn-primary btn-full" data-act="saveGroupEdit">Enregistrer les groupes</button>
+    </div>
+  </div>
+
+  <!-- VIEW: OBSERVATION GROUPE -->
+  <div class="view" id="view-obs">
+    <div class="obs-header" id="obs-header">
+      <div class="obs-header-top">
+        <button class="obs-nav-btn" id="obs-prev-btn" data-act="obsNavigate" data-args='[-1]'>‹</button>
+        <div style="flex:1">
+          <div class="obs-group-name" id="obs-group-name">Groupe A</div>
+          <div class="obs-group-counter" id="obs-group-counter">Groupe 1 sur 8</div>
+        </div>
+        <button class="obs-nav-btn" id="obs-next-btn" data-act="obsNavigate" data-args='[1]'>›</button>
+        <button class="btn-icon" data-act="showView" data-args='["view-session"]' style="margin-left:4px">✕</button>
+      </div>
+      <div class="obs-members-row" id="obs-members-row"></div>
+      <div class="obs-progress" id="obs-progress"></div>
+    </div>
+    <div class="scroll-area pad-safe" id="obs-scroll">
+      <div id="obs-content"></div>
+    </div>
+  </div>
+
+  <!-- VIEW: SYNTHÈSE -->
+  <div class="view" id="view-synthese">
+    <div class="scroll-area pad-safe">
+      <div class="synth-kpi-row" id="synth-kpi-row"></div>
+      <div class="section-label">Taux de réussite par compétence</div>
+      <div class="card card-pad" id="synth-comp-bars"></div>
+      <div class="section-label">À revoir en priorité</div>
+      <div class="card" id="synth-attention"></div>
+      <div class="section-label">Non observés</div>
+      <div class="card" id="synth-nonvus"></div>
+      <div style="height:16px"></div>
+    </div>
+    <div class="bottom-bar">
+      <button class="btn btn-ghost" data-act="showView" data-args='["view-session"]'>← Séance</button>
+      <button class="btn btn-primary btn-full" data-act="showBilanList">📄 Bilans élèves</button>
+    </div>
+  </div>
+
+  <!-- VIEW: LISTE BILANS -->
+  <div class="view" id="view-bilans-list">
+    <div class="scroll-area pad-safe">
+      <div class="filter-bar">
+        <input class="form-input" id="bf-q" placeholder="Rechercher un NOM…" data-input="refreshBilanList">
+        <select class="form-input" id="bf-classe" data-change="refreshBilanList"></select>
+        <select class="form-input" id="bf-group" data-change="refreshBilanList"></select>
+        <select class="form-input" id="bf-sort" data-change="refreshBilanList">
+          <option value="nom">Tri : NOM A→Z</option><option value="note">Tri : note ↓</option><option value="groupe">Tri : groupe</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:4px 2px 10px">
+        <div id="bilans-count" style="font-size:13px;color:var(--text-muted)"></div>
+        <button class="btn btn-ghost btn-sm" id="bilans-selectall-btn" data-act="toggleSelectAllBilans"></button>
+      </div>
+      <div id="bilans-list-items"></div>
+    </div>
+    <div class="bottom-bar">
+      <button class="btn btn-ghost" data-act="showView" data-args='["view-synthese"]'>← Synthèse</button>
+      <button class="btn btn-ghost" id="bilans-csv-btn" data-act="exportBilansCSV">CSV Pronote</button>
+      <button class="btn btn-primary btn-full" id="bilans-export-btn" data-act="exportAllPDF">⬇ Exporter les bilans</button>
+    </div>
+  </div>
+
+  <!-- VIEW: BILAN ÉLÈVE -->
+  <div class="view" id="view-bilan">
+    <div class="scroll-area pad-safe" id="bilan-scroll"></div>
+    <div class="bottom-bar">
+      <button class="btn btn-ghost" data-act="showView" data-args='["view-synthese"]'>← Synthèse</button>
+      <button class="btn btn-ghost" data-act="showBilanList">☰ Liste</button>
+      <button class="btn btn-ghost" id="bilan-prev-btn" data-act="bilanNavigate" data-args='[-1]'>‹ Préc.</button>
+      <button class="btn btn-primary btn-full" data-act="exportCurrentPDF">⬇ Exporter PDF</button>
+      <button class="btn btn-ghost" id="bilan-next-btn" data-act="bilanNavigate" data-args='[1]'>Suiv. ›</button>
+    </div>
+  </div>
+
+  <!-- VIEW: ÉDITEUR DE MODÈLE (bibliothèque) -->
+  <div class="view" id="view-template-editor">
+    <div class="scroll-area pad-safe">
+      <div class="form-group">
+        <label class="form-label">Nom du modèle *</label>
+        <input class="form-input" id="tpl-name" placeholder="ex. Mesure de volume" maxlength="80">
+      </div>
+
+      <div class="section-label">Compétences collectives</div>
+      <div id="tpl-comp-list-col"></div>
+      <button class="btn btn-ghost btn-sm" data-act="addComp" data-args='["collective"]' style="margin-bottom:16px">＋ Ajouter une compétence collective</button>
+
+      <div class="section-label">Compétences individuelles</div>
+      <div id="tpl-comp-list-ind"></div>
+      <button class="btn btn-ghost btn-sm" data-act="addComp" data-args='["individual"]'>＋ Ajouter une compétence individuelle</button>
+
+      <div class="form-group" style="margin-top:20px">
+        <label class="form-label">Paramètres de notation</label>
+        <div class="card">
+          <div class="settings-row">
+            <div class="settings-row-label">Points pour « Partiel »</div>
+            <select class="form-input" id="tpl-partial-pts" style="width:120px" data-change="setGridParam" data-args='["partialPts"]'>
+              <option value="0.5">½ point</option><option value="0.75">¾ point</option>
+              <option value="0.25">¼ point</option><option value="0">0 point</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-label">Calcul « Non vu »</div>
+            <select class="form-input" id="tpl-nonvu-mode" style="width:160px" data-change="setGridParam" data-args='["nonvuMode"]'>
+              <option value="exclude">Exclu du calcul</option><option value="zero">Compté 0</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Barème final</label>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:14px;color:var(--text-muted)">Note sur</span>
+          <input type="number" class="form-input" id="tpl-notemax" value="20" min="1" max="1000" step="1" style="width:90px" data-input="setGridParam" data-args='["noteMax"]'>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Conseils automatiques dans le PDF</label>
+        <div class="view-toggle" id="tpl-advice-seg">
+          <button type="button" class="view-toggle-btn" data-act="setAdviceOption" data-args='[true]'>Oui</button>
+          <button type="button" class="view-toggle-btn" data-act="setAdviceOption" data-args='[false]'>Non</button>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-bar">
+      <button class="btn btn-ghost" data-act="cancelTemplateEditor">Annuler</button>
+      <button class="btn btn-primary btn-full" data-act="saveTemplateEditor">Enregistrer le modèle</button>
+    </div>
+  </div>
+
+  <!-- VIEW: PARAMÈTRES -->
+  <div class="view" id="view-settings">
+    <div class="scroll-area">
+      <div class="section-label">Liste des élèves</div>
+      <div class="card" id="roster-info"></div>
+
+      <div class="section-label">Modèles de TP enregistrés</div>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button class="btn btn-ghost btn-sm" data-act="openTemplateEditor">＋ Nouveau modèle</button>
+        <button class="btn btn-ghost btn-sm" data-act="pickTemplateFile">⬆ Importer un modèle</button>
+      </div>
+      <div class="card" id="saved-templates-list"></div>
+
+      <div class="section-label">Données</div>
+      <div class="card">
+        <div class="settings-row">
+          <div class="settings-row-label">Exporter toutes les données</div>
+          <button class="btn btn-ghost btn-sm" data-act="exportProjects">Exporter</button>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-label">Supprimer toutes les séances terminées</div>
+          <button class="btn btn-danger btn-sm" data-act="purgeOldSessions">Supprimer</button>
+        </div>
+      </div>
+
+      <div class="section-label">À propos</div>
+      <div class="card card-pad">
+        <div style="font-size:14px;color:var(--text-soft)">
+          <strong>LabObserve v1.0</strong> — build <span id="about-build"></span><br>
+          Application PWA pour l'observation des compétences expérimentales en TP.<br>
+          Données stockées localement sur cet appareil (localStorage).
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:8px">
+          Après avoir déposé une nouvelle version sur votre hébergement, si ce numéro
+          ne change pas une fois la page rechargée, l'appareil affiche encore
+          l'ancienne version : supprimez l'icône de l'écran d'accueil et
+          rouvrez le lien dans Safari pour forcer le rechargement.
+        </div>
+      </div>
+    </div>
+    <div class="bottom-bar">
+      <button class="btn btn-ghost btn-full" data-act="showHome">← Retour</button>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- ============================================================ MODALES -->
+
+<!-- Raison d'erreur -->
+<div class="modal-overlay" id="reason-modal">
+  <div class="modal-sheet" id="reason-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="reason-modal-title">Raison de la difficulté</div>
+    <div class="modal-subtitle" id="reason-modal-subtitle"></div>
+    <div style="font-size:12px;color:var(--text-muted);margin:-8px 0 10px">Plusieurs motifs possibles</div>
+    <div id="reason-buttons"></div>
+    <div class="form-group" style="margin-top:12px">
+      <label class="form-label">Précisions / autre motif (facultatif)</label>
+      <textarea class="form-textarea" id="reason-precision" rows="2" placeholder="Note rapide…"></textarea>
+    </div>
+    <div class="form-group">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <label class="form-label" style="margin-bottom:0">Note manuscrite au stylet (facultatif)</label>
+        <button class="btn btn-ghost btn-sm" data-act="clearSketch">Effacer</button>
+      </div>
+      <canvas class="sketch-canvas" id="sketch-canvas"></canvas>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button class="btn btn-ghost btn-full" data-act="closeReasonModal">Annuler</button>
+      <button class="btn btn-primary btn-full" data-act="saveReason">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Nom du modèle (enregistrement bibliothèque) -->
+<div class="modal-overlay" id="tplname-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Enregistrer dans la bibliothèque</div>
+    <div class="form-group" style="margin-top:10px">
+      <label class="form-label">Nom du modèle</label>
+      <input class="form-input" id="tplname-input" placeholder="ex. Mesure de volume" maxlength="80">
+    </div>
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button class="btn btn-ghost btn-full" data-act="closeTplNameModal">Annuler</button>
+      <button class="btn btn-primary btn-full" data-act="confirmTplName">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <h3 id="confirm-title">Confirmer ?</h3>
+    <p id="confirm-text"></p>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost btn-full" data-act="closeConfirm">Annuler</button>
+      <button class="btn btn-danger btn-full" id="confirm-ok-btn">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- File input caché -->
+<input type="file" id="project-input" accept=".json,application/json" style="display:none" data-change="handleProjectImport">
+<input type="file" id="roster-input" accept=".json,.csv,application/json,text/csv" style="display:none" data-change="handleRosterImport">
+<input type="file" id="template-input" accept=".json,application/json" style="display:none" data-change="handleTemplateImport">
+
+<!-- ============================================================ SERVICE WORKER + SCRIPT -->
+<script>
+(function () {
+// Identifiant de build affiché dans Paramètres → À propos. À incrémenter
+// (date du jour suffit) à chaque nouvelle version livrée : c'est ce qui
+// permet de vérifier qu'un appareil a bien chargé la dernière version
+// déposée sur l'hébergement, plutôt qu'une copie restée en cache.
+const APP_BUILD = '2026-12-30b';
+
+// ================================================================
+// LabObserve — grille d'observation de compétences en TP, pour iPad/Safari.
+//
+// Fichier unique volontairement (PWA offline-first, pas de build, pas de
+// serveur). Trois conventions reviennent partout dans ce fichier :
+//
+//  1. Pas d'onclick inline : tout passe par des attributs data-act /
+//     data-change / data-input (+ data-args en JSON) et un seul dispatcher
+//     d'événements délégué, tout en bas (section ACTIONS). Toute nouvelle
+//     action doit être ajoutée au registre ACTIONS/EL_ACTIONS pour être
+//     appelable depuis le HTML.
+//  2. « Cible partagée » pour les éditeurs à deux contextes : la grille de
+//     compétences (gridTarget/gridEditorMode) et la formation de groupes
+//     (gfStudents()/gfMode) peuvent agir soit sur la séance en cours de
+//     création (setupData), soit sur un autre objet (modèle de bibliothèque,
+//     séance déjà démarrée). Le mode choisit la cible, les fonctions de
+//     rendu ne connaissent que la cible courante.
+//  3. Clés d'observation stables : une compétence individuelle est indexée
+//     sur l'élève (i:<clé élève>:<idCompétence>), pas sur le groupe — un
+//     élève qui change de groupe garde ses observations. Une compétence
+//     collective est indexée sur le groupe (c:<idGroupe>:<idCompétence>) et
+//     se perd si ce groupe est supprimé. Voir obsKeyCol/obsKeyInd/obsKeyOf.
+//
+// Sommaire (dans l'ordre du fichier, qui suit le parcours de l'enseignant) :
+//   CONSTANTES & ÉTAT GLOBAL · STOCKAGE (localStorage) · MODÈLE EXEMPLE
+//   · UTILITAIRES · CLÉS D'OBSERVATION & MIGRATION · NAVIGATION ENTRE ÉCRANS
+//   · CONFIRM DIALOG · ACCUEIL · CRÉATION DE SÉANCE (étapes) · IMPORT DE LA
+//   LISTE D'ÉLÈVES · GRILLE DE COMPÉTENCES (éditeur partagé) · FORMATION ET
+//   ÉDITION DES GROUPES · DÉMARRAGE DE LA SÉANCE · VUE SÉANCE (groupes /
+//   élèves) · ÉCRAN D'OBSERVATION LIVE · MODALE RAISON DE LA DIFFICULTÉ
+//   · SAUVEGARDE AUTOMATIQUE · FIN DE SÉANCE · SYNTHÈSE ENSEIGNANT · CALCUL
+//   DE LA NOTE · BILANS (liste filtrable) · BILAN PDF (génération) · BILAN
+//   PDF (export / impression) · BIBLIOTHÈQUE DE MODÈLES DE TP · EXPORT /
+//   IMPORT DE PROJET · INITIALISATION · ACTIONS (registre + dispatcher)
+// ================================================================
+
+// ============================================================
+// CONSTANTES & ÉTAT GLOBAL
+// ============================================================
+// État partagé par plusieurs sections (navigation, séance en cours,
+// création en cours). Les variables plus locales à un écran précis sont
+// déclarées au fil du fichier, juste avant les fonctions qui les utilisent.
+// COULEURS GROUPES
+const GROUP_COLORS = [
+  '#2C3D6A','#0A7E6E','#5B3FA6','#D4710A','#C0392B',
+  '#1A6B9A','#2D7A4E','#7B4EA6','#8A6914','#2E6B6B'
+];
+
+// ÉTATS
+const ETATS = [
+  { key:'reussi',  label:'Réussi',  icon:'✓', cls:'s-reussi'  },
+  { key:'partiel', label:'Partiel', icon:'◑', cls:'s-partiel' },
+  { key:'non',     label:'À revoir',icon:'✗', cls:'s-non'     },
+  { key:'nonvu',   label:'Non vu',  icon:'◎', cls:'s-nonvu'   },
+];
+
+let currentSession = null;    // séance ouverte (observation, synthèse, bilans)
+let currentGroupIdx = 0;      // index du groupe affiché sur l'écran d'observation
+let currentStudentKey = null; // élève sélectionné pour le bloc individuel de cet écran
+let currentBilanIdx = 0;      // index (dans sessionStudents) du bilan affiché
+let setupStep = 0;            // étape courante (0 à 3) de la création de séance
+let setupData = {};           // séance en cours de création — voir showSetup()
+let pendingReason = null;     // { obsKey, compId, state } en attente dans la modale de motif
+let sessionStudents = [];     // raccourci vers currentSession.students, reconstruit à l'ouverture
+
+// ============================================================
+// STOCKAGE localStorage
+// ============================================================
+// IndexedDB est bloqué par Safari iOS quand la page est ouverte en file://
+// (hors d'un vrai serveur) : c'était le moteur initial de ce fichier, et il
+// empêchait toute sauvegarde une fois le fichier simplement transféré sur un
+// iPad. localStorage, lui, fonctionne dans ce contexte — d'où ce choix.
+// API identique à ce qu'offrait IndexedDB (dbGet/dbPut/dbGetAll/dbDelete),
+// pour que le reste du fichier n'ait rien à connaître du moteur réel.
+// Chaque "store" est une clé JSON unique dans localStorage :
+//   lo_sessions → { <id séance>: objet séance, ... }
+//   lo_templates → { <id modèle>: objet modèle, ... }
+//   lo_roster   → { main: { rows: [...] } } (liste d'élèves importée)
+// ============================================================
+const LS_PREFIX = 'lo_';
+
+function lsRead(store) {
+  try {
+    var raw = localStorage.getItem(LS_PREFIX + store);
+    return raw ? JSON.parse(raw) : {};
+  } catch(e) { return {}; }
+}
+
+function lsWrite(store, map) {
+  try {
+    localStorage.setItem(LS_PREFIX + store, JSON.stringify(map));
+  } catch(e) {
+    // localStorage plein (rare, ~5 Mo) — on avertit
+    alert('Stockage plein. Exportez vos données depuis Paramètres puis supprimez les anciennes séances.');
+  }
+}
+
+function dbGet(store, id) {
+  var map = lsRead(store);
+  return Promise.resolve(map[id] || null);
+}
+
+function dbPut(store, obj) {
+  var map = lsRead(store);
+  map[obj.id] = obj;
+  lsWrite(store, map);
+  return Promise.resolve();
+}
+
+function dbGetAll(store) {
+  var map = lsRead(store);
+  return Promise.resolve(Object.values(map));
+}
+
+function dbDelete(store, id) {
+  var map = lsRead(store);
+  delete map[id];
+  lsWrite(store, map);
+  return Promise.resolve();
+}
+
+// openDB n'est plus nécessaire — garde juste la compatibilité
+function openDB() { return Promise.resolve(); }
+
+// ============================================================
+// MODÈLE EXEMPLE : MASSE VOLUMIQUE
+// ============================================================
+// Grille fournie par défaut (menu déroulant de l'étape 2), à titre
+// d'exemple complet : compétences collectives + individuelles, poids et
+// motifs d'erreur prédéfinis. Non modifiable ni supprimable depuis la
+// bibliothèque — contrairement aux modèles créés par l'enseignant, elle
+// n'est pas stockée dans le store 'templates'.
+const TEMPLATE_MASSE_VOL = {
+  id: 'tpl-masse-volumique',
+  name: 'Mesure de masse volumique',
+  competences: [
+    // Collectives
+    { id:'c1', scope:'collective', label:'Organisation du poste', desc:'Le groupe installe et range le matériel efficacement.', poids:1,
+      reasons:['Matériel non rangé en fin de séance','Installation trop longue (> 5 min)','Poste encombré pendant le TP'] },
+    { id:'c2', scope:'collective', label:'Répartition des rôles', desc:'Chaque élève a un rôle clair et participe.', poids:1,
+      reasons:['Un seul élève manipule','Rôles non définis','Participation inégale'] },
+    { id:'c3', scope:'collective', label:'Respect du protocole de sécurité', desc:'Le protocole est suivi avec rigueur et en toute sécurité.', poids:1,
+      reasons:['Lunettes non portées','Produit renversé sans nettoyage','Protocole non suivi'] },
+    // Individuelles
+    { id:'i1', scope:'individual', label:'Tare de la balance', desc:'La balance est correctement tarée avant la mesure.', poids:2,
+      reasons:['Balance non tarée','Tare faite avec la verrerie','Zéro non vérifié'] },
+    { id:'i2', scope:'individual', label:'Lecture de la masse', desc:'La valeur de masse lue est cohérente avec le liquide.', poids:2,
+      reasons:['Erreur de lecture (virgule)','Unité incorrecte (g/kg)','Valeur incohérente non signalée'] },
+    { id:'i3', scope:'individual', label:'Lecture du volume (ménisque)', desc:'Le volume est lu correctement au niveau du bas du ménisque.', poids:2,
+      reasons:['Lu au sommet du ménisque','Erreur de parallaxe','Valeur non reportée'] },
+    { id:'i4', scope:'individual', label:'Unité correcte', desc:"L'unité g/mL ou kg/L est précisée dans le résultat.", poids:1,
+      reasons:["Pas d'unité","Unité incorrecte (g/L confondu avec g/mL)",'Conversion erronée'] },
+    { id:'i5', scope:'individual', label:'Calcul de la masse volumique', desc:'La formule ρ = m/V est correctement appliquée.', poids:3,
+      reasons:['Formule inversée (V/m)','Erreur de calcul arithmétique','Résultat non arrondi correctement'] },
+    { id:'i6', scope:'individual', label:'Respect des consignes de sécurité', desc:'Blouse, lunettes, comportement adapté.', poids:1,
+      reasons:['Blouse oubliée','Lunettes non portées','Comportement inapproprié'] },
+  ],
+  partialPts: 0.5,
+  nonvuMode: 'exclude',
+  advice: true,
+};
+
+// ============================================================
+// UTILITAIRES GÉNÉRAUX
+// ============================================================
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+// Attribut data-args : tableau JSON échappé, relu par le dispatcher d'événements
+function dataArgs() { return escHtml(JSON.stringify([].slice.call(arguments))); }
+
+// Échappement HTML : systématique dans tous les gabarits de ce fichier dès
+// qu'une valeur vient d'un élève, d'un établissement ou d'un texte saisi
+// par l'enseignant (noms, motifs, libellés de compétence...).
+function escHtml(v) {
+  return String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ============================================================
+// CLÉS D'OBSERVATION & MIGRATION DE SCHÉMA
+// ============================================================
+// Invariant central du fichier (voir aussi la note en tête de script) :
+// collectif = lié au groupe (perdu si le groupe est supprimé), individuel =
+// lié à l'élève (suit l'élève d'un groupe à l'autre). currentSession.observations
+// est un simple objet { <clé> : { state, reasons?, precision? } }.
+const SESSION_SCHEMA = 2;
+function obsKeyCol(group, comp) { return 'c:' + group.id + ':' + comp.id; }
+function obsKeyInd(sk, comp) { return 'i:' + sk + ':' + comp.id; }
+function obsKeyOf(comp, group, sk) { return comp.scope === 'collective' ? obsKeyCol(group, comp) : obsKeyInd(sk, comp); }
+function obsReasons(o) { return (o && (o.reasons || (o.reason ? [o.reason] : []))) || []; }
+function obsReasonText(o) { return [obsReasons(o).join(', '), o && o.precision].filter(Boolean).join(' — '); }
+
+// Migration des séances enregistrées avant le schéma 2 (clés par groupe pour
+// l'individuel, motif unique). Appelée à l'ouverture de toute séance
+// existante (openSession, import de projet) ; les séances déjà au schéma 2
+// ressortent inchangées.
+function upgradeSession(x) {
+  if ((x.schema || 1) >= SESSION_SCHEMA) return x;
+  const old = x.observations || {}, next = {};
+  (x.competences || []).forEach(c => (x.groups || []).forEach(g => {
+    if (c.scope === 'collective') { const k = g.id + '_' + c.id; if (old[k]) next[obsKeyCol(g, c)] = old[k]; }
+    else g.studentKeys.forEach(sk => { const k = g.id + '_' + sk + '_' + c.id; if (old[k]) next[obsKeyInd(sk, c)] = old[k]; });
+  }));
+  Object.keys(next).forEach(k => { const o = next[k]; if (o.reason !== undefined) { o.reasons = o.reason ? [o.reason] : []; delete o.reason; } });
+  x.observations = next; x.schema = SESSION_SCHEMA;
+  return x;
+}
+
+// Notification éphémère en haut à droite (type: '' | 'success' | 'warn')
+function toast(msg, type='', duration=2500) {
+  const c = document.getElementById('toast-container');
+  const d = document.createElement('div');
+  d.className = 'toast' + (type ? ' '+type : '');
+  d.textContent = msg;
+  c.appendChild(d);
+  setTimeout(() => d.remove(), duration);
+}
+
+function formatDate(ts) {
+  return new Date(ts).toLocaleDateString('fr-FR', { day:'2-digit', month:'short', year:'numeric' });
+}
+
+// Identifiant stable d'un élève (nom+prénom) : clé utilisée dans
+// group.studentKeys et dans les clés d'observation individuelles (obsKeyInd).
+// N'est PAS un identifiant unique garanti (deux homonymes stricts entreraient
+// en collision), mais suffisant tant que l'app reste mono-utilisateur/locale.
+function studentKey(s) { return (s.nom + '_' + s.prenom).replace(/\s+/g,'_'); }
+function studentLabel(s) { return s.prenom ? s.prenom + ' ' + s.nom : s.nom; }
+
+function el(id) { return document.getElementById(id); }
+
+// ============================================================
+// NAVIGATION ENTRE ÉCRANS
+// ============================================================
+// showView() est le seul endroit qui bascule la classe .active d'un écran
+// à l'autre ; currentViewId reflète l'écran affiché et sert aux écrans qui
+// ont besoin de savoir d'où ils ont été ouverts (goHome, dispatch d'action).
+let currentViewId = 'view-home';
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  el(id).classList.add('active');
+  currentViewId = id;
+  updateHeaderForView(id);
+  // Les compteurs de la liste des groupes doivent refléter les dernières saisies
+  if (id === 'view-session' && currentSession) renderSessionView();
+  if (id === 'view-settings') { renderRosterInfo(); renderSavedTemplates(); } // la bibliothèque peut avoir changé depuis l'étape 2 du setup (promptSaveTemplate)
+}
+
+// Retour accueil depuis n'importe quel écran (demande confirmation si une saisie non enregistrée risque d'être perdue)
+function goHome() {
+  if (currentViewId === 'view-setup' && (setupData.students.length || el('setup-tp-title').value.trim())) {
+    showConfirm('Abandonner la création ?', 'Les informations saisies pour cette séance seront perdues.', showHome);
+  } else if (currentViewId === 'view-groups-edit') {
+    showConfirm('Abandonner les modifications ?', 'Les changements de groupes non enregistrés seront perdus.', showHome);
+  } else if (currentViewId === 'view-template-editor') {
+    showConfirm('Abandonner ce modèle ?', 'Les modifications non enregistrées seront perdues.', () => { gridEditorMode = 'setup'; gridTarget = setupData; showHome(); });
+  } else {
+    showHome();
+  }
+}
+
+function updateHeaderForView(id) {
+  const title = el('header-title');
+  const actions = el('header-actions');
+  actions.innerHTML = id === 'view-home' ? '' :
+    '<button class="btn-icon" aria-label="Accueil" data-act="goHome">🏠</button>';
+  const labels = {
+    'view-home':'',
+    'view-setup':'Nouvelle séance',
+    'view-session': currentSession ? currentSession.classe + ' · ' + currentSession.tpTitle : '',
+    'view-obs': currentSession ? currentSession.tpTitle : '',
+    'view-synthese': 'Résumé de séance',
+    'view-bilans-list':'Bilans élèves',
+    'view-bilan':'Bilan individuel',
+    'view-settings':'Paramètres',
+    'view-groups-edit':'Modifier les groupes',
+    'view-template-editor':'Modèle de TP',
+  };
+  title.textContent = labels[id] || '';
+  if (id === 'view-home') title.textContent = '';
+}
+
+// ============================================================
+// CONFIRM DIALOG
+// ============================================================
+let confirmCallback = null;
+function showConfirm(title, text, onOk) {
+  el('confirm-title').textContent = title;
+  el('confirm-text').textContent = text;
+  confirmCallback = onOk;
+  el('confirm-overlay').classList.add('open');
+}
+function closeConfirm() { el('confirm-overlay').classList.remove('open'); }
+// Note : el('confirm-ok-btn').onclick est attaché dans init() pour garantir que le DOM est prêt
+
+// ============================================================
+// ACCUEIL
+// ============================================================
+// Premier écran : liste des séances en cours / terminées (renderHome),
+// et point d'entrée vers la création de séance (showSetup), l'import/export
+// de projet et les Paramètres (boutons câblés dans le HTML, pas ici).
+async function showHome() {
+  showView('view-home');
+  await renderHome();
+}
+
+async function renderHome() {
+  const sessions = await dbGetAll('sessions');
+  sessions.sort((a,b) => b.createdAt - a.createdAt);
+  const active = sessions.filter(s => !s.finished);
+  const done   = sessions.filter(s => s.finished);
+
+  const activeEl = el('active-sessions-list');
+  const doneEl   = el('done-sessions-list');
+
+  if (!active.length) {
+    activeEl.innerHTML = '<div style="color:var(--text-muted);font-size:14px;padding:8px 0">Aucune séance en cours</div>';
+  } else {
+    activeEl.innerHTML = active.map(s => `
+      <div class="session-card" data-act="openSession" data-args="${dataArgs(s.id)}">
+        <div class="sc-icon">🧪</div>
+        <div class="sc-info">
+          <div class="sc-title">${escHtml(s.tpTitle)}</div>
+          <div class="sc-meta">${escHtml(s.classe)} · ${formatDate(s.createdAt)}</div>
+        </div>
+        <div class="sc-status active">En cours</div>
+      </div>`).join('');
+  }
+
+  if (!done.length) {
+    doneEl.innerHTML = '<div style="color:var(--text-muted);font-size:14px;padding:8px 0">Aucune séance terminée</div>';
+  } else {
+    doneEl.innerHTML = done.map(s => `
+      <div class="session-card" data-act="openSession" data-args="${dataArgs(s.id)}">
+        <div class="sc-icon" style="background:var(--grey-bg)">📊</div>
+        <div class="sc-info">
+          <div class="sc-title">${escHtml(s.tpTitle)}</div>
+          <div class="sc-meta">${escHtml(s.classe)} · ${formatDate(s.createdAt)}</div>
+        </div>
+        <div class="sc-status done">Terminée</div>
+        <button class="sc-delete" data-act="deleteSessionPrompt" data-args="${dataArgs(s.id, s.tpTitle)}" aria-label="Supprimer">🗑</button>
+      </div>`).join('');
+  }
+}
+
+// Supprime UNE séance terminée depuis la liste de l'accueil (bouton 🗑 sur
+// sa carte). Confirmation obligatoire, irréversible — distincte de
+// purgeOldSessions (Paramètres) qui supprime TOUTES les séances terminées.
+function deleteSessionPrompt(id, tpTitle) {
+  showConfirm('Supprimer cette séance ?', '« ' + tpTitle + ' » sera définitivement supprimée, bilans compris.', async () => {
+    await dbDelete('sessions', id);
+    renderHome();
+    toast('Séance supprimée');
+  });
+}
+
+async function openSession(id) {
+  const raw = await dbGet('sessions', id);
+  if (!raw) return;
+  currentSession = upgradeSession(raw);
+  buildSessionStudents();
+  if (currentSession.finished) {
+    showSynthese();
+  } else {
+    renderSessionView();
+    showView('view-session');
+  }
+}
+
+// ============================================================
+// CRÉATION DE SÉANCE (4 étapes)
+// ============================================================
+// showSetup() initialise setupData (la séance en cours de création) et
+// branche gridTarget dessus (étape 2, voir section GRILLE DE COMPÉTENCES).
+// Étapes : 0 infos + classe/groupe (roster), 1 liste d'élèves, 2 grille de
+// compétences + barème, 3 formation des groupes. renderSetupStep() affiche
+// l'étape courante ; setupNext()/setupPrev() valident et naviguent, et
+// démarrent la séance (startSession) à la sortie de l'étape 3.
+async function showSetup() {
+  setupStep = 0;
+  gfMode = 'setup';
+  draftGroups = [];
+  await loadRoster();
+  await loadTemplates();
+  el('setup-tp-title').value = '';
+  setupData = {
+    id: uid(),
+    tpTitle: '',
+    classe: '',
+    unit: '',
+    templateId: null,
+    students: [],
+    groups: [],
+    competences: JSON.parse(JSON.stringify(TEMPLATE_MASSE_VOL.competences)),
+    partialPts: 0.5,
+    nonvuMode: 'exclude',
+    advice: true,
+    noteMax: 20,
+    createdAt: Date.now(),
+    finished: false,
+    schema: SESSION_SCHEMA,
+    observations: {},  // c:<groupId>:<compId> (collectif) | i:<studentKey>:<compId> (individuel)
+  };
+  gridEditorMode = 'setup';
+  gridTarget = setupData;
+
+  refreshTemplateSelect();
+  renderSetupStep();
+  showView('view-setup');
+}
+
+function refreshTemplateSelect() {
+  const sel = el('setup-template-select');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Créer une nouvelle grille —</option>' +
+    '<option value="__masse_vol">Masse volumique (exemple)</option>' +
+    templatesCache.map(t => `<option value="${escHtml(t.id)}">${escHtml(t.name)}</option>`).join('');
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+
+function onTemplateSelect() {
+  const val = el('setup-template-select').value;
+  const tpl = val === '__masse_vol' ? TEMPLATE_MASSE_VOL : templatesCache.find(t => t.id === val);
+  if (!tpl) return;
+  setupData.competences = JSON.parse(JSON.stringify(tpl.competences));
+  setupData.partialPts  = typeof tpl.partialPts === 'number' ? tpl.partialPts : 0.5;
+  setupData.nonvuMode   = tpl.nonvuMode || 'exclude';
+  setupData.advice      = tpl.advice !== false;
+  setupData.noteMax     = tpl.noteMax || 20;
+  renderCompEditors();
+  renderGridParams();
+  toast('Grille « ' + tpl.name + ' » chargée', 'success');
+}
+
+function renderSetupStep() {
+  document.querySelectorAll('.setup-step').forEach((s,i) => {
+    s.classList.toggle('active', i === setupStep);
+  });
+  document.querySelectorAll('.stepper-item').forEach((s,i) => {
+    s.classList.remove('done','active');
+    if (i < setupStep) s.classList.add('done');
+    else if (i === setupStep) s.classList.add('active');
+  });
+  el('setup-prev-btn').style.display = setupStep === 0 ? 'none' : '';
+  el('setup-next-btn').textContent = setupStep === 3 ? '✓ Démarrer la séance' : 'Suivant →';
+
+  if (setupStep === 0) renderSetupUnits();
+  if (setupStep === 2) { gridEditorMode = 'setup'; gridTarget = setupData; renderCompEditors(); renderGridParams(); }
+  if (setupStep === 3) renderGroupFormation();
+}
+
+function setupNext() {
+  if (setupStep === 0) {
+    const title = el('setup-tp-title').value.trim();
+    if (!title || !setupData.unit) { toast('Titre, classe ou groupe obligatoires','warn'); return; }
+    setupData.tpTitle = title;
+  }
+  if (setupStep === 1) {
+    if (!setupData.students.length) { toast('Ajoutez au moins un élève','warn'); return; }
+  }
+  if (setupStep === 2) {
+    if (!setupData.competences.length) { toast('Ajoutez au moins une compétence','warn'); return; }
+  }
+  if (setupStep === 3) {
+    collectGroupData();
+    if (!setupData.groups.length) { toast('Formez au moins un groupe','warn'); return; }
+    startSession();
+    return;
+  }
+  setupStep++;
+  renderSetupStep();
+  el('setup-scroll').scrollTop = 0;
+}
+
+function setupPrev() {
+  if (setupStep === 0) { showHome(); return; }
+  setupStep--;
+  renderSetupStep();
+}
+
+// ============================================================
+// IMPORT DE LA LISTE D'ÉLÈVES (roster)
+// ============================================================
+// Alimente le menu « Classe / groupe » de l'étape 0 de la création de séance.
+// Source : bouton « Importer élèves » (accueil ou étape 0 si la liste est vide).
+// Deux formats reconnus : export ClassManager (JSON avec classes + subgroups)
+// ou export Pronote (CSV « NOM Prénom » en premier champ). Le résultat est
+// mis à plat en lignes { nom, prenom, classe, groupe } par extractRoster() /
+// parseClassManagerExport(), puis regroupé par rosterUnits() en unités
+// sélectionnables (une par classe ET une par groupe — un groupe peut
+// mélanger plusieurs classes, cf. rosterUnits).
+// La liste importée (rosterRows) est globale à l'application, indépendante
+// des séances : elle sert à préremplir n'importe quelle nouvelle séance.
+
+// Parcourt n'importe quelle structure JSON et en extrait des lignes { nom, prenom, classe, groupe }.
+// Un conteneur (objet avec un tableau d'objets) dont la clé parente évoque "group"/"class" donne son libellé au contexte.
+function extractRoster(node, ctx, out, key) {
+  if (Array.isArray(node)) { node.forEach(n => extractRoster(n, ctx, out, key)); return; }
+  if (!node || typeof node !== 'object') return;
+  const hasChildren = Object.values(node).some(v => Array.isArray(v) && v.some(x => x && typeof x === 'object'));
+  if (hasChildren) {
+    const label = String(node.nom || node.name || node.label || node.titre || '').trim();
+    const next = Object.assign({}, ctx);
+    if (/group/i.test(key || '') && label) next.groupe = label;
+    else if (/class/i.test(key || '') && label) next.classe = label;
+    if (node.classe) next.classe = String(node.classe);
+    if (node.groupe) next.groupe = String(node.groupe);
+    Object.keys(node).forEach(k => extractRoster(node[k], next, out, k));
+    return;
+  }
+  const nom = String(node.nom || node.NOM || node.lastName || '').trim();
+  if (!nom) return;
+  const prenom = String(node.prenom || node.PRENOM || node.firstName || '').trim();
+  const classe = String(node.classe || node.CLASSE || node.class || ctx.classe || '').trim();
+  const g = [node.groupe, node.group, node.groupes, node.groups].find(v => v !== undefined && v !== null && v !== '');
+  const groupes = [].concat(g !== undefined ? g : (ctx.groupe || '')).map(x => String(x).trim());
+  if (!groupes.length) groupes.push('');
+  groupes.forEach(groupe => out.push({ nom, prenom, classe, groupe }));
+}
+
+// Nom / prénom d'un élève : champs séparés, ou un seul champ "name" ("NOM Prénom" ou "Prénom NOM", nom en majuscules)
+function rosterNames(st) {
+  let nom = st.nom || st.NOM || st.lastName || st.lastname || st.last || st.surname || '';
+  let prenom = st.prenom || st.PRENOM || st.firstName || st.firstname || st.first || '';
+  if (!nom && st.name) {
+    const parts = String(st.name).trim().split(/\s+/);
+    const isUp = w => w === w.toUpperCase() && /[A-ZÀ-Ý]/.test(w);
+    let k = 0; while (k < parts.length && isUp(parts[k])) k++;
+    let e = parts.length; while (e > 0 && isUp(parts[e - 1])) e--;
+    if (k > 0 && k < parts.length) { nom = parts.slice(0, k).join(' '); prenom = parts.slice(k).join(' '); }
+    else if (e < parts.length && e > 0) { nom = parts.slice(e).join(' '); prenom = parts.slice(0, e).join(' '); }
+    else nom = parts.join(' ');
+  }
+  nom = String(nom).trim();
+  return nom ? { nom, prenom: String(prenom).trim() } : null;
+}
+
+// Export ClassManager : { classes: { <id>: { name, students } }, subgroups: { <id>: { name, sourceClassIds, assignments: [{ classId, studentId }] } } }
+// Un élève n'est défini que dans sa classe ; un sous-groupe le référence par classId + studentId.
+function parseClassManagerExport(root) {
+  const rows = [];
+  const index = {};
+  const entries = o => Array.isArray(o) ? o.map(x => [x && x.id, x]) : Object.entries(o || {});
+  entries(root.classes).forEach(([cid, c]) => {
+    if (!c || typeof c !== 'object') return;
+    const classe = String(c.name || c.nom || c.label || c.id || cid).trim();
+    const byId = {};
+    entries(c.students || c.eleves || c.roster).forEach(([sid, st]) => {
+      const nm = st && typeof st === 'object' ? rosterNames(st) : null;
+      if (!nm) return;
+      const row = { nom: nm.nom, prenom: nm.prenom, classe, groupe: '' };
+      byId[sid] = row; if (st.id) byId[st.id] = row;
+      rows.push(row);
+    });
+    index[cid] = byId; if (c.id) index[c.id] = byId;
+  });
+  entries(root.subgroups).forEach(([gid, g]) => {
+    if (!g || typeof g !== 'object') return;
+    const groupe = String(g.name || g.nom || g.id || gid).trim();
+    (g.assignments || []).forEach(a => {
+      const src = (index[a.classId] || {})[a.studentId];
+      if (src) rows.push({ nom: src.nom, prenom: src.prenom, classe: src.classe, groupe });
+    });
+  });
+  return rows;
+}
+
+function parseRosterJSON(text) {
+  const data = JSON.parse(text);
+  let rows = data && !Array.isArray(data) && data.classes ? parseClassManagerExport(data) : [];
+  if (!rows.length) { rows = []; extractRoster(data, {}, rows); }
+  return rows;
+}
+
+// ---- Liste d'élèves en mémoire (importée avant de créer une séance)
+let rosterRows = [];
+async function loadRoster() { const r = await dbGet('roster', 'main'); rosterRows = r ? r.rows : []; }
+function rosterKey(r) { return [r.nom, r.prenom, r.classe, r.groupe].join('|').toLowerCase(); }
+
+// Unités de sélection : une par classe ET une par groupe (un groupe peut mélanger plusieurs classes)
+function rosterUnits(rows) {
+  const map = new Map();
+  const add = (kind, label, r) => {
+    const key = kind + ':' + label;
+    if (!map.has(key)) map.set(key, { kind, label, byKey: new Map() });
+    map.get(key).byKey.set(studentKey(r), r);
+  };
+  rows.forEach(r => {
+    if (r.classe) add('c', r.classe, r);
+    if (r.groupe) add('g', r.groupe, r);
+    if (!r.classe && !r.groupe) add('c', 'Sans classe', r);
+  });
+  return [...map.entries()].map(([value, u]) => {
+    const students = [...u.byKey.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr') || a.prenom.localeCompare(b.prenom, 'fr'));
+    const byClass = {};
+    students.forEach(st => { if (st.classe) byClass[st.classe] = (byClass[st.classe] || 0) + 1; });
+    const mixed = u.kind === 'g' && Object.keys(byClass).length > 1;
+    return { value, kind: u.kind, label: u.label, students, detail: mixed ? Object.entries(byClass).map(([c, n]) => c + ' ×' + n).join(' · ') : '' };
+  }).sort((a, b) => a.label.localeCompare(b.label, 'fr', { numeric: true }));
+}
+
+function pickRosterFile() { el('roster-input').click(); }
+
+async function handleRosterImport(event) {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const rows = /\.csv$/i.test(file.name) ? (parseRosterCSV(text) || []) : parseRosterJSON(text);
+    if (!rows.length) { toast('Aucun élève trouvé dans ce fichier', 'warn'); return; }
+    const seen = new Set(rosterRows.map(rosterKey));
+    const added = rows.filter(r => { const k = rosterKey(r); if (seen.has(k)) return false; seen.add(k); return true; });
+    rosterRows = rosterRows.concat(added);
+    await dbPut('roster', { id: 'main', rows: rosterRows, importedAt: Date.now() });
+    const u = rosterUnits(rosterRows);
+    toast(added.length + ' ligne(s) ajoutée(s) · ' + u.filter(x => x.kind === 'c').length + ' classes, ' + u.filter(x => x.kind === 'g').length + ' groupes', 'success', 4000);
+    if (currentViewId === 'view-setup') renderSetupUnits();
+    if (currentViewId === 'view-settings') renderRosterInfo();
+  } catch (e) { toast('Fichier illisible (JSON ou CSV attendu)', 'warn'); }
+}
+
+function renderSetupUnits() {
+  const units = rosterUnits(rosterRows);
+  const opt = u => '<option value="' + escHtml(u.value) + '"' + (u.value === setupData.unit ? ' selected' : '') + '>' +
+    escHtml(u.label) + ' — ' + u.students.length + ' élèves' + (u.detail ? ' (' + escHtml(u.detail) + ')' : '') + '</option>';
+  const grp = (title, kind) => { const l = units.filter(u => u.kind === kind); return l.length ? '<optgroup label="' + title + '">' + l.map(opt).join('') + '</optgroup>' : ''; };
+  const sel = el('setup-unit');
+  sel.innerHTML = '<option value="">— Choisir une classe ou un groupe —</option>' + grp('Classes', 'c') + grp('Groupes', 'g');
+  sel.style.display = units.length ? '' : 'none';
+  el('setup-roster-empty').style.display = units.length ? 'none' : 'block';
+}
+
+function onUnitSelect() {
+  const u = rosterUnits(rosterRows).find(x => x.value === el('setup-unit').value);
+  setupData.unit = u ? u.value : '';
+  setupData.classe = u ? u.label : '';
+  setupData.students = u ? u.students.map(st => ({ nom: st.nom, prenom: st.prenom, classe: st.classe || '', groupe: st.groupe || '' })) : [];
+  renderStudentChips();
+}
+
+function renderRosterInfo() {
+  const u = rosterUnits(rosterRows);
+  el('roster-info').innerHTML = rosterRows.length
+    ? '<div class="settings-row"><div class="settings-row-label">' + new Set(rosterRows.map(studentKey)).size + ' élèves · ' +
+      u.filter(x => x.kind === 'c').length + ' classes · ' + u.filter(x => x.kind === 'g').length + ' groupes</div>' +
+      '<button class="btn btn-danger btn-sm" data-act="clearRoster">Vider</button></div>'
+    : '<div class="settings-row" style="color:var(--text-muted);font-size:14px">Aucun élève importé</div>';
+}
+
+function clearRoster() {
+  showConfirm('Vider la liste des élèves ?', 'Les séances existantes ne sont pas modifiées.', async () => {
+    rosterRows = []; await dbDelete('roster', 'main'); renderRosterInfo(); toast('Liste vidée');
+  });
+}
+
+function parseRosterCSV(text) {
+  // Format Pronote : séparateur ; premier champ "NOM Prénom"
+  const lines = text.split('\n').filter(l => l.trim());
+  if (!lines.length) return;
+  // Détecter le séparateur
+  const sep = lines[0].includes(';') ? ';' : ',';
+  const header = lines[0].split(sep).map(h => h.replace(/"/g,'').trim());
+  const nomIdx = 0; // Premier champ = "NOM Prénom" dans Pronote
+  const students = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = lines[i].split(sep).map(c => c.replace(/"/g,'').trim());
+    if (!cols[nomIdx]) continue;
+    const full = cols[nomIdx];
+    // Pronote : "NOM Prénom" (nom en majuscules)
+    const parts = full.split(' ');
+    // On prend le premier mot tout-majuscule comme nom
+    let nom = '', prenom = '';
+    let i2 = 0;
+    while (i2 < parts.length && parts[i2] === parts[i2].toUpperCase() && /[A-Z]/.test(parts[i2])) {
+      nom += (nom ? ' ' : '') + parts[i2]; i2++;
+    }
+    prenom = parts.slice(i2).join(' ');
+    if (!nom) { nom = full; }
+    students.push({ nom, prenom, classe: '' });
+  }
+  return students.map(r => ({ nom: r.nom, prenom: r.prenom, classe: r.classe || '', groupe: '' }));
+}
+
+function addStudents(arr) {
+  arr.forEach(s => {
+    const key = studentKey(s);
+    if (!setupData.students.find(x => studentKey(x) === key)) {
+      setupData.students.push(s);
+    }
+  });
+  renderStudentChips();
+}
+
+function addManualStudent() {
+  const val = el('manual-student-input').value.trim();
+  if (!val) return;
+  // Format : "Prénom NOM" ou "NOM"
+  const parts = val.split(' ');
+  let prenom = '', nom = val;
+  if (parts.length > 1) { prenom = parts[0]; nom = parts.slice(1).join(' '); }
+  addStudents([{ nom, prenom, classe:'' }]);
+  el('manual-student-input').value = '';
+}
+
+function renderStudentChips() {
+  const c = el('student-chips');
+  c.innerHTML = setupData.students.map((s,i) => `
+    <div class="student-chip">
+      ${escHtml(studentLabel(s))}
+      <span data-act="removeStudent" data-args="${dataArgs(i)}" style="cursor:pointer;opacity:.7;font-size:16px">×</span>
+    </div>`).join('');
+}
+
+function removeStudent(i) {
+  setupData.students.splice(i,1);
+  renderStudentChips();
+}
+
+// ============================================================
+// GRILLE DE COMPÉTENCES — éditeur partagé (séance + bibliothèque)
+// ============================================================
+// Un seul éditeur (ajout/suppression de compétence, poids, barème, motifs,
+// conseils) sert à deux endroits : l'étape 2 de la création de séance, et
+// l'écran dédié « Modèle de TP » de la bibliothèque (view-template-editor).
+// gridEditorMode choisit la cible (gridTarget) et les ids DOM à utiliser
+// (gridIds()) — même convention que gfMode/gfStudents() pour les groupes,
+// plus bas. gridTarget pointe directement sur l'objet édité (setupData le
+// temps de la création de séance, un objet modèle indépendant sinon) : les
+// fonctions de rendu ne connaissent jamais directement setupData.
+let gridEditorMode = 'setup'; // 'setup' (étape 2 de la création de séance) | 'template' (bibliothèque)
+let gridTarget = null;        // objet { competences, partialPts, nonvuMode, advice, noteMax } édité
+function gridIds() {
+  return gridEditorMode === 'template'
+    ? { col:'tpl-comp-list-col', ind:'tpl-comp-list-ind', partial:'tpl-partial-pts', nonvu:'tpl-nonvu-mode', notemax:'tpl-notemax', adviceSeg:'tpl-advice-seg' }
+    : { col:'comp-list-col',     ind:'comp-list-ind',     partial:'setup-partial-pts', nonvu:'setup-nonvu-mode', notemax:'setup-notemax', adviceSeg:'setup-advice-seg' };
+}
+
+function renderCompEditors() {
+  const ids = gridIds();
+  const col = gridTarget.competences.filter(c => c.scope === 'collective');
+  const ind = gridTarget.competences.filter(c => c.scope === 'individual');
+  el(ids.col).innerHTML = renderCompList(col, 'collective');
+  el(ids.ind).innerHTML = renderCompList(ind, 'individual');
+}
+
+// Reflète gridTarget dans les champs de paramétrage (barème, Partiel, Non vu, conseils)
+function renderGridParams() {
+  const ids = gridIds();
+  el(ids.partial).value = typeof gridTarget.partialPts === 'number' ? gridTarget.partialPts : 0.5;
+  el(ids.nonvu).value = gridTarget.nonvuMode || 'exclude';
+  el(ids.notemax).value = gridTarget.noteMax || 20;
+  const seg = el(ids.adviceSeg);
+  if (seg) [...seg.children].forEach((b, i) => b.classList.toggle('active', (i === 0) === (gridTarget.advice !== false)));
+}
+
+// data-change / data-input sur les champs de paramétrage (partagé setup + bibliothèque)
+function setGridParam(t, field) {
+  if (field === 'noteMax') gridTarget.noteMax = parseFloat(t.value) || 20;
+  else if (field === 'partialPts') gridTarget.partialPts = parseFloat(t.value);
+  else gridTarget[field] = t.value;
+}
+function setAdviceOption(v) { gridTarget.advice = v; renderGridParams(); }
+
+function renderCompList(list, scope) {
+  if (!list.length) return `<div style="color:var(--text-muted);font-size:14px;padding:8px 0">Aucune compétence</div>`;
+  return list.map((c, rowIdx) => `
+    <div class="comp-row" data-comp-id="${c.id}">
+      <div class="comp-scope-tag ${scope==='individual'?'ind':'col'}">${scope==='individual'?'Ind.':'Col.'}</div>
+      <div class="comp-info">
+        <input class="form-input" value="${escHtml(c.label)}" data-field="label" style="margin-bottom:6px" data-input="compField" data-args="${dataArgs(c.id,'label')}">
+        <input class="form-input" value="${escHtml(c.desc||'')}" data-field="desc" placeholder="Description courte" style="margin-bottom:6px;font-size:14px" data-input="compField" data-args="${dataArgs(c.id,'desc')}">
+        <div style="display:flex;align-items:center;gap:8px">
+          <label style="font-size:12px;color:var(--text-muted)">Poids&nbsp;</label>
+          <input type="number" class="form-input" value="${c.poids}" min="1" max="10" style="width:70px" data-input="compField" data-args="${dataArgs(c.id,'poids')}">
+        </div>
+        <div style="margin-top:10px">
+          <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px">Motifs prédéfinis (Partiel / À revoir)</label>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+            ${(c.reasons||[]).map((r,ri) => `
+              <div class="reason-chip">
+                ${escHtml(r)}
+                <span data-act="removeCompReason" data-args="${dataArgs(c.id,ri)}" style="cursor:pointer;opacity:.7;font-size:15px">×</span>
+              </div>`).join('') || '<span style="font-size:13px;color:var(--text-muted)">Aucun motif — seul « Autre » sera proposé à l\'observation</span>'}
+          </div>
+          <div style="display:flex;gap:8px">
+            <input class="form-input" id="comp-reason-input-${c.id}" placeholder="Nouveau motif…" style="flex:1;font-size:14px">
+            <button class="btn btn-ghost btn-sm" data-act="addCompReasonFromInput" data-args="${dataArgs(c.id)}">＋</button>
+          </div>
+        </div>
+      </div>
+      <div class="comp-actions" style="flex-direction:column;flex-shrink:0">
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-ghost btn-sm" data-act="moveComp" data-args="${dataArgs(c.id,-1)}" ${rowIdx===0?'disabled':''} aria-label="Monter">▲</button>
+          <button class="btn btn-ghost btn-sm" data-act="moveComp" data-args="${dataArgs(c.id,1)}" ${rowIdx===list.length-1?'disabled':''} aria-label="Descendre">▼</button>
+        </div>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-ghost btn-sm" data-act="duplicateComp" data-args="${dataArgs(c.id)}" aria-label="Dupliquer">⧉</button>
+          <button class="btn btn-ghost btn-sm" data-act="removeComp" data-args="${dataArgs(c.id)}" aria-label="Supprimer">🗑</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// Déplace une compétence d'un cran (dir -1 = monter, +1 = descendre) parmi
+// celles de son propre scope, sans toucher à l'ordre de l'autre catégorie.
+function moveComp(id, dir) {
+  const arr = gridTarget.competences;
+  const idx = arr.findIndex(x => x.id === id);
+  if (idx < 0) return;
+  const scope = arr[idx].scope;
+  let j = idx + dir;
+  while (j >= 0 && j < arr.length && arr[j].scope !== scope) j += dir;
+  if (j < 0 || j >= arr.length) return; // déjà en haut/bas de sa catégorie
+  [arr[idx], arr[j]] = [arr[j], arr[idx]];
+  renderCompEditors();
+}
+
+// Duplique une compétence (titre, description, poids, motifs) juste après
+// l'originale, avec un nouvel identifiant — même scope (collective/individuelle).
+function duplicateComp(id) {
+  const idx = gridTarget.competences.findIndex(x => x.id === id);
+  if (idx < 0) return;
+  const copy = JSON.parse(JSON.stringify(gridTarget.competences[idx]));
+  copy.id = 'c' + uid();
+  copy.label = copy.label + ' (copie)';
+  gridTarget.competences.splice(idx + 1, 0, copy);
+  renderCompEditors();
+}
+
+// Motifs prédéfinis d'une compétence : proposés dans la modale de motif
+// (appui long sur Partiel/À revoir, cf. section ÉCRAN D'OBSERVATION LIVE),
+// modifiables ici (ajout/suppression) ou en live depuis la modale via « Autre ».
+function addCompReason(id, text) {
+  const c = gridTarget.competences.find(x => x.id === id);
+  if (!c) return;
+  if (!c.reasons) c.reasons = [];
+  if (!c.reasons.includes(text)) c.reasons.push(text);
+  renderCompEditors();
+}
+
+function addCompReasonFromInput(id) {
+  const input = el('comp-reason-input-' + id);
+  const val = input.value.trim();
+  if (!val) return;
+  addCompReason(id, val);
+}
+
+function removeCompReason(id, idx) {
+  const c = gridTarget.competences.find(x => x.id === id);
+  if (!c || !c.reasons) return;
+  c.reasons.splice(idx, 1);
+  renderCompEditors();
+}
+
+function updateCompField(id, field, val) {
+  const c = gridTarget.competences.find(x => x.id === id);
+  if (c) c[field] = val;
+}
+
+function addComp(scope) {
+  const c = {
+    id: 'c' + uid(),
+    scope,
+    label: scope === 'collective' ? 'Nouvelle compétence collective' : 'Nouvelle compétence individuelle',
+    desc: '',
+    poids: 1,
+    reasons: [],
+  };
+  gridTarget.competences.push(c);
+  renderCompEditors();
+}
+
+function removeComp(id) {
+  gridTarget.competences = gridTarget.competences.filter(c => c.id !== id);
+  renderCompEditors();
+}
+
+// ============================================================
+// FORMATION ET ÉDITION DES GROUPES
+// ============================================================
+// Même principe de « cible partagée » que la grille de compétences :
+// gfMode choisit si draftGroups travaille sur les élèves de la séance en
+// cours de création (gfMode='setup', étape 3) ou sur ceux d'une séance déjà
+// démarrée (gfMode='session', bouton « ✎ Groupes » dans view-session, cf.
+// openGroupEditor plus bas). gfStudents()/gfTarget() lisent ce mode pour
+// savoir respectivement quels élèves lister et quel conteneur DOM remplir.
+// Modifier les groupes d'une séance en cours ne touche qu'aux observations
+// collectives des groupes supprimés (saveGroupEdit) ; les observations
+// individuelles suivent l'élève puisqu'elles sont indexées sur lui.
+let groupSize = 3;
+let gfMode = 'setup'; // 'setup' (création) | 'session' (édition en cours de séance)
+function gfStudents() { return gfMode === 'session' ? currentSession.students : setupData.students; }
+function gfTarget() { return gfMode === 'session' ? 'group-edit-ui' : 'group-formation-ui'; }
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+function nextGroupName() {
+  const used = new Set(draftGroups.map(g => g.name));
+  return [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find(l => !used.has(l)) || String(draftGroups.length + 1);
+}
+let draftGroups = []; // [{ id, name, color, studentKeys:[] }]
+
+function adjustGroupSize(delta) {
+  groupSize = Math.max(2, Math.min(6, groupSize + delta));
+  renderGroupFormation();
+}
+
+function renderGroupFormation() {
+  const unassigned = gfStudents().filter(s =>
+    !draftGroups.some(g => g.studentKeys.includes(studentKey(s)))
+  );
+
+  const ui = el(gfTarget());
+  let html = `
+    <div class="section-label">Taille des groupes (tirage aléatoire)</div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+      <button class="btn btn-ghost btn-sm" data-act="adjustGroupSize" data-args="${dataArgs(-1)}">−</button>
+      <span style="font-size:18px;font-weight:700">${groupSize}</span>
+      <button class="btn btn-ghost btn-sm" data-act="adjustGroupSize" data-args="${dataArgs(1)}">＋</button>
+      <span style="font-size:14px;color:var(--text-muted)">élèves par groupe</span>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:16px">
+      <button class="btn btn-ghost btn-sm" data-act="randomGroups">🔀 Aléatoire</button>
+      <button class="btn btn-ghost btn-sm" data-act="clearGroups">🗑 Réinitialiser</button>
+    </div>`;
+
+  // Groupes existants
+  draftGroups.forEach((g, gi) => {
+    const members = g.studentKeys.map(k => gfStudents().find(s => studentKey(s) === k)).filter(Boolean);
+    html += `
+      <div class="gf-group-slot" style="border-left:4px solid ${g.color}">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <div class="gf-group-slot-title" style="color:${g.color};flex:1">Groupe ${escHtml(g.name)}</div>
+          <button class="btn btn-ghost btn-sm" data-act="removeGroup" data-args="${dataArgs(gi)}">Supprimer</button>
+        </div>
+        <div class="gf-group-members">
+          ${members.map(s => `
+            <div class="gf-student-chip in-group">
+              ${escHtml(studentLabel(s))}
+              <span data-act="removeFromGroup" data-args="${dataArgs(gi,studentKey(s))}" style="cursor:pointer;opacity:.7">×</span>
+            </div>`).join('')}
+        </div>
+        <div style="margin-top:8px">
+          <select class="form-input" style="font-size:13px" data-change="groupAddMember" data-args="${dataArgs(gi)}">
+            <option value="">+ Ajouter un élève…</option>
+            ${unassigned.map(s => `<option value="${studentKey(s)}">${escHtml(studentLabel(s))}</option>`).join('')}
+          </select>
+        </div>
+      </div>`;
+  });
+
+  // Bouton nouveau groupe
+  html += `<button class="btn btn-ghost btn-sm" data-act="addGroup" style="margin-bottom:12px">＋ Nouveau groupe</button>`;
+
+  // Non assignés
+  if (unassigned.length) {
+    html += `<div class="section-label">Élèves non assignés (${unassigned.length})</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+        ${unassigned.map(s => `
+          <div class="gf-student-chip" data-act="quickAssign" data-args="${dataArgs(studentKey(s))}">
+            ${escHtml(studentLabel(s))} +
+          </div>`).join('')}
+      </div>`;
+  }
+
+  ui.innerHTML = html;
+}
+
+function addGroup() {
+  const idx = draftGroups.length;
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  draftGroups.push({
+    id: uid(),
+    name: nextGroupName(),
+    color: GROUP_COLORS[idx % GROUP_COLORS.length],
+    studentKeys: [],
+  });
+  renderGroupFormation();
+}
+
+function removeGroup(gi) {
+  draftGroups.splice(gi, 1);
+  renderGroupFormation();
+}
+
+function addToGroup(gi, key) {
+  if (!key) return;
+  if (draftGroups[gi].studentKeys.includes(key)) return;
+  draftGroups[gi].studentKeys.push(key);
+  renderGroupFormation();
+}
+
+function removeFromGroup(gi, key) {
+  draftGroups[gi].studentKeys = draftGroups[gi].studentKeys.filter(k => k !== key);
+  renderGroupFormation();
+}
+
+function quickAssign(key) {
+  // Assigner au dernier groupe ou en créer un
+  if (!draftGroups.length) addGroup();
+  const last = draftGroups[draftGroups.length - 1];
+  if (last.studentKeys.length >= groupSize) addGroup();
+  addToGroup(draftGroups.length - 1, key);
+}
+
+// Répartition équilibrée (tailles à ±1) : évite un dernier groupe d'un seul élève
+function randomGroups() {
+  const pool = shuffle(gfStudents());
+  const count = Math.max(1, Math.ceil(pool.length / groupSize));
+  draftGroups = [];
+  for (let gi = 0; gi < count; gi++) {
+    draftGroups.push({ id: uid(), name: nextGroupName(), color: GROUP_COLORS[gi % GROUP_COLORS.length], studentKeys: [] });
+  }
+  pool.forEach((st, i) => draftGroups[i % count].studentKeys.push(studentKey(st)));
+  renderGroupFormation();
+  toast('Groupes formés aléatoirement', 'success');
+}
+
+function clearGroups() { draftGroups = []; renderGroupFormation(); }
+
+function openGroupEditor() {
+  gfMode = 'session';
+  draftGroups = JSON.parse(JSON.stringify(currentSession.groups));
+  renderGroupFormation();
+  showView('view-groups-edit');
+}
+
+function cancelGroupEdit() { gfMode = 'setup'; showView('view-session'); }
+
+async function saveGroupEdit() {
+  const next = draftGroups.filter(g => g.studentKeys.length).map(g => JSON.parse(JSON.stringify(g)));
+  if (!next.length) { toast('Formez au moins un groupe', 'warn'); return; }
+  const keep = new Set(next.map(g => g.id));
+  const obs = currentSession.observations || {};
+  const orphans = [];
+  currentSession.groups.filter(g => !keep.has(g.id)).forEach(g =>
+    currentSession.competences.filter(c => c.scope === 'collective').forEach(c => { const k = obsKeyCol(g, c); if (obs[k]) orphans.push(k); }));
+  const lost = orphans.filter(k => obs[k].state !== 'nonvu').length;
+  const apply = async () => {
+    orphans.forEach(k => { delete obs[k]; });
+    currentSession.groups = next;
+    currentSession.observations = obs;
+    await saveCurrentSession();
+    gfMode = 'setup';
+    showView('view-session');
+    toast('Groupes mis à jour', 'success');
+  };
+  // Les observations individuelles suivent l'élève ; seules les collectives d'un groupe supprimé sont perdues
+  if (lost) showConfirm('Observations collectives perdues', lost + ' observation(s) collective(s) de groupes supprimés seront perdues.', apply);
+  else await apply();
+}
+
+function collectGroupData() { setupData.groups = JSON.parse(JSON.stringify(draftGroups)); }
+
+// ============================================================
+// DÉMARRAGE DE LA SÉANCE
+// ============================================================
+// Dernière étape de la création : enregistre setupData comme séance active
+// et bascule sur l'écran de séance (view-session).
+async function startSession() {
+  await dbPut('sessions', setupData);
+  currentSession = setupData;
+  buildSessionStudents();
+  renderSessionView();
+  showView('view-session');
+  toast('Séance démarrée !', 'success');
+}
+
+// ============================================================
+// VUE SÉANCE : GROUPES & ÉLÈVES
+// ============================================================
+// Écran central pendant le TP (view-session) : bascule Groupes/Élèves
+// (switchSessionTab). La vue Groupes montre la progression de chaque groupe
+// (computeGroupProgress, sur les clés d'observation) ; la vue Élèves montre
+// la note courante de chacun. Un tap sur un groupe ou un élève ouvre
+// l'écran d'observation (section suivante) sur le bon groupe/élève.
+function buildSessionStudents() {
+  if (!currentSession) return;
+  sessionStudents = currentSession.students || [];
+}
+
+function renderSessionView() {
+  renderSessionGroups();
+  renderSessionStudents();
+  updateHeaderForView('view-session');
+}
+
+function renderSessionGroups() {
+  const groups = currentSession.groups || [];
+  const obs = currentSession.observations || {};
+  const comps = currentSession.competences || [];
+
+  const html = groups.map((g, gi) => {
+    const total = computeGroupProgress(g, obs, comps);
+    const pct = total.total > 0 ? Math.round(100 * total.observed / total.total) : 0;
+
+    const members = g.studentKeys.map(k => {
+      const s = sessionStudents.find(x => studentKey(x) === k);
+      return s ? studentLabel(s) : k;
+    });
+
+    return `
+      <div class="group-card" data-act="openGroupObs" data-args="${dataArgs(gi)}">
+        <div class="group-progress-bar">
+          <div class="group-progress-fill" style="width:${pct}%;background:${g.color}"></div>
+        </div>
+        <div class="group-card-header">
+          <div class="group-color-dot" style="background:${g.color}"></div>
+          <div class="group-card-title">Groupe ${escHtml(g.name)}</div>
+          <div class="group-card-progress" style="color:${g.color}">${total.observed}/${total.total}</div>
+        </div>
+        <div class="group-members">
+          ${members.map(m => `<div class="member-chip" style="background:${g.color}22;color:${g.color}">${escHtml(m)}</div>`).join('')}
+        </div>
+      </div>`;
+  }).join('');
+
+  el('session-groups-view').innerHTML = `<div class="groups-grid">${html}</div>`;
+}
+
+function computeGroupProgress(group, obs, comps) {
+  let total = 0, observed = 0;
+  comps.forEach(c => {
+    if (c.scope === 'collective') {
+      total++;
+      const key = obsKeyCol(group, c);
+      if (obs[key] && obs[key].state !== 'nonvu') observed++;
+    } else {
+      group.studentKeys.forEach(sk => {
+        total++;
+        const key = obsKeyInd(sk, c);
+        if (obs[key] && obs[key].state !== 'nonvu') observed++;
+      });
+    }
+  });
+  return { total, observed };
+}
+
+function renderSessionStudents() {
+  const groups = currentSession.groups || [];
+  const obs = currentSession.observations || {};
+  const comps = currentSession.competences || [];
+
+  const html = sessionStudents.map(s => {
+    const sk = studentKey(s);
+    const group = groups.find(g => g.studentKeys.includes(sk));
+    const note = computeStudentNote(s, currentSession);
+
+    return `
+      <div class="student-list-item" data-act="openGroupObsForStudent" data-args="${dataArgs(sk)}">
+        <div class="sli-avatar" style="background:${group ? group.color : 'var(--grey)'}">
+          ${escHtml((s.prenom||s.nom).charAt(0).toUpperCase())}
+        </div>
+        <div class="sli-info">
+          <div class="sli-name">${escHtml(studentLabel(s))}</div>
+          <div class="sli-group">${escHtml(group ? 'Groupe ' + group.name : 'Non assigné')}</div>
+        </div>
+        <div class="sli-score">
+          ${note !== null ? `<div class="sli-score-num">${note.toFixed(1)}</div><div class="sli-score-label">/${noteMaxOf(currentSession)}</div>` : '<div class="sli-score-num badge badge-grey">-</div>'}
+        </div>
+      </div>`;
+  }).join('');
+
+  el('session-students-view').innerHTML = html;
+}
+
+function switchSessionTab(tab) {
+  el('session-groups-view').style.display   = tab==='groups'   ? '' : 'none';
+  el('session-students-view').style.display = tab==='students' ? '' : 'none';
+  el('vt-groups').classList.toggle('active', tab==='groups');
+  el('vt-students').classList.toggle('active', tab==='students');
+  if (tab === 'students') renderSessionStudents();
+}
+
+function openGroupObsForStudent(sk) {
+  const groups = currentSession.groups || [];
+  const gi = groups.findIndex(g => g.studentKeys.includes(sk));
+  if (gi >= 0) {
+    openGroupObs(gi, sk);
+  }
+}
+
+// ============================================================
+// ÉCRAN D'OBSERVATION LIVE (cœur du produit)
+// ============================================================
+// Un groupe à la fois : bloc compétences collectives (une saisie pour tout
+// le groupe) puis bloc individuel avec sélecteur d'élève. Chaque compétence
+// affiche 4 boutons d'état (ETATS) : un tap court enregistre l'état
+// immédiatement (setObsState) ; un appui long sur Partiel/À revoir ouvre la
+// modale de motif (section suivante), un appui long sur Réussi/Non vu
+// valide juste l'état (attachLongPressHandlers gère ce découpage tap/appui
+// long). updateObsProgress() rafraîchit le compteur d'observations affiché
+// dans l'en-tête, après chaque saisie.
+function openGroupObs(gi, initialStudentKey) {
+  currentGroupIdx = gi;
+  const group = currentSession.groups[gi];
+  const firstStudent = group.studentKeys[0];
+  currentStudentKey = initialStudentKey || firstStudent;
+  renderObsView();
+  showView('view-obs');
+}
+
+function renderObsView() {
+  const groups = currentSession.groups;
+  const group  = groups[currentGroupIdx];
+  const obs    = currentSession.observations;
+  const comps  = currentSession.competences;
+
+  // Header
+  el('obs-group-name').textContent = 'Groupe ' + group.name;
+  el('obs-group-counter').textContent = `Groupe ${currentGroupIdx+1} sur ${groups.length}`;
+  el('obs-prev-btn').disabled = currentGroupIdx === 0;
+  el('obs-next-btn').disabled = currentGroupIdx === groups.length - 1;
+
+  const members = group.studentKeys.map(k => {
+    const s = sessionStudents.find(x => studentKey(x) === k);
+    return { key: k, label: s ? studentLabel(s) : k };
+  });
+  el('obs-members-row').innerHTML = members.map(m =>
+    `<div class="obs-member-tag">${escHtml(m.label)}</div>`
+  ).join('');
+
+  // Contenu
+  const colComps = comps.filter(c => c.scope === 'collective');
+  const indComps = comps.filter(c => c.scope === 'individual');
+  let html = '';
+
+  // Compétences COLLECTIVES
+  if (colComps.length) {
+    html += `<div class="comp-block collective">
+      <div class="comp-block-header">
+        <div class="cbh-icon">👥</div>
+        <div>
+          <div class="cbh-title">Compétences collectives</div>
+          <div class="cbh-desc">Évaluation pour l'ensemble du groupe</div>
+        </div>
+      </div>`;
+    colComps.forEach(c => {
+      const obsKey = obsKeyCol(group, c);
+      const cur = obs[obsKey] || { state:'nonvu' };
+      html += renderCompItem(c, obsKey, cur, false);
+    });
+    html += '</div>';
+  }
+
+  // Compétences INDIVIDUELLES
+  if (indComps.length) {
+    html += `<div class="comp-block individual">
+      <div class="comp-block-header">
+        <div class="cbh-icon">👤</div>
+        <div>
+          <div class="cbh-title">Compétences individuelles</div>
+          <div class="cbh-desc">Sélectionnez un élève</div>
+        </div>
+      </div>
+      <div class="student-selector">
+        ${members.map(m =>
+          `<button class="student-sel-btn ${m.key===currentStudentKey?'active':''}"
+            data-act="selectObsStudent" data-args="${dataArgs(m.key)}">${escHtml(m.label.split(' ')[0])}</button>`
+        ).join('')}
+      </div>`;
+
+    indComps.forEach(c => {
+      const obsKey = obsKeyInd(currentStudentKey, c);
+      const cur = obs[obsKey] || { state:'nonvu' };
+      html += renderCompItem(c, obsKey, cur, true);
+    });
+    html += '</div>';
+  }
+
+  el('obs-content').innerHTML = html;
+
+  // Attacher les long press
+  attachLongPressHandlers();
+  updateObsProgress();
+}
+
+function updateObsProgress() {
+  const g = currentSession.groups[currentGroupIdx];
+  const p = computeGroupProgress(g, currentSession.observations || {}, currentSession.competences);
+  const pct = p.total ? Math.round(100 * p.observed / p.total) : 0;
+  el('obs-progress').innerHTML = '<span>' + p.observed + '/' + p.total + ' observés</span><div class="obs-progress-bar"><div class="obs-progress-fill" style="width:' + pct + '%"></div></div>';
+}
+
+function renderCompItem(comp, obsKey, curObs, isIndividual) {
+  const rt = obsReasonText(curObs);
+  const reasonTxt = rt ? '⚑ ' + rt : '';
+  return `
+    <div class="comp-item" id="ci-${obsKey.replace(/[^a-z0-9]/gi,'_')}">
+      <div class="comp-item-info">
+        <div class="comp-item-title">${escHtml(comp.label)}</div>
+        ${comp.desc ? `<div class="comp-item-desc">${escHtml(comp.desc)}</div>` : ''}
+        ${reasonTxt ? `<div class="comp-item-reason">${escHtml(reasonTxt)}</div>` : ''}
+      </div>
+      <div class="state-buttons">
+        ${ETATS.map(e => `
+          <button class="state-btn ${curObs.state===e.key?e.cls:''}"
+            id="sb-${obsKey.replace(/[^a-z0-9]/gi,'_')}-${e.key}"
+            data-obs-key="${escHtml(obsKey)}"
+            data-state="${e.key}"
+            data-comp-id="${comp.id}"
+            data-is-ind="${isIndividual}">
+            <span class="sb-icon">${e.icon}</span>
+            <span class="sb-label">${e.label}</span>
+          </button>`).join('')}
+      </div>
+    </div>`;
+}
+
+function attachLongPressHandlers() {
+  document.querySelectorAll('.state-btn').forEach(btn => {
+    let timer = null;
+    btn.addEventListener('pointerdown', e => {
+      timer = setTimeout(() => {
+        const state = btn.dataset.state;
+        if (state === 'partiel' || state === 'non') {
+          openReasonModal(btn.dataset.obsKey, btn.dataset.compId, state);
+        } else {
+          setObsState(btn.dataset.obsKey, state, btn.dataset.compId); // appui prolongé sur Réussi / Non vu = simple validation
+        }
+        timer = null;
+      }, 600);
+    });
+    btn.addEventListener('pointerup', e => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+        // Tap court : enregistrer l'état directement
+        setObsState(btn.dataset.obsKey, btn.dataset.state, btn.dataset.compId);
+      }
+    });
+    btn.addEventListener('pointercancel', () => { clearTimeout(timer); timer = null; });
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+  });
+}
+
+async function setObsState(obsKey, state, compId, reasons, precision, sketch) {
+  if (!currentSession.observations) currentSession.observations = {};
+  const existing = currentSession.observations[obsKey] || {};
+  const entry = { state };
+  if (state === 'partiel' || state === 'non') {   // les motifs n'ont de sens que pour Partiel / À revoir
+    const rs = reasons !== undefined ? reasons : obsReasons(existing);
+    const pr = reasons !== undefined ? (precision || '') : (existing.precision || '');
+    const sk = sketch !== undefined ? sketch : (existing.sketch || null);
+    if (rs.length) entry.reasons = rs;
+    if (pr) entry.precision = pr;
+    if (sk) entry.sketch = sk;
+  }
+  currentSession.observations[obsKey] = entry;
+  await saveCurrentSession();
+  updateObsProgress();
+
+  const safeKey = obsKey.replace(/[^a-z0-9]/gi, '_');
+  ETATS.forEach(e => {
+    const btn = document.getElementById('sb-' + safeKey + '-' + e.key);
+    if (btn) btn.className = 'state-btn' + (state === e.key ? ' ' + e.cls : '');
+  });
+  const ci = document.getElementById('ci-' + safeKey);
+  if (ci) {
+    let d = ci.querySelector('.comp-item-reason');
+    const txt = [obsReasonText(entry), entry.sketch ? '✎ note manuscrite' : ''].filter(Boolean).join(' · ');
+    if (txt) {
+      if (!d) { d = document.createElement('div'); d.className = 'comp-item-reason'; ci.querySelector('.comp-item-info').appendChild(d); }
+      d.textContent = '⚑ ' + txt;
+    } else if (d) d.remove();
+  }
+}
+
+function selectObsStudent(key) {
+  currentStudentKey = key;
+  renderObsView();
+}
+
+function obsNavigate(delta) {
+  const groups = currentSession.groups;
+  const newIdx = currentGroupIdx + delta;
+  if (newIdx < 0 || newIdx >= groups.length) return;
+  currentGroupIdx = newIdx;
+  const group = groups[currentGroupIdx];
+  currentStudentKey = group.studentKeys[0];
+  renderObsView();
+  el('obs-scroll').scrollTop = 0;
+}
+
+// ============================================================
+// MODALE « RAISON DE LA DIFFICULTÉ »
+// ============================================================
+// Ouverte par appui long sur Partiel/À revoir (section précédente). Les
+// motifs proposés viennent de la compétence (comp.reasons, définis dans la
+// grille) ; sélection multiple + « Autre » + précision libre. Enregistre
+// via setObsState() avec la liste de motifs choisis, jamais un seul motif.
+let selectedReasons = [];
+
+// Pavé de signature (appui long → modale de motif) : dessin au doigt ou au
+// stylet (Apple Pencil), capturé via les pointer events (gèrent indifféremment
+// souris, tactile et stylet). sketchHasInk distingue « canvas vide » de
+// « canvas chargé avec le tracé déjà enregistré » : on ne renvoie une image
+// à l'enregistrement que si quelque chose y a effectivement été tracé.
+let sketchHasInk = false;
+let sketchDrawing = false;
+let sketchLastPoint = null; // dernier point BRUT du trait en cours (position réelle du stylet)
+let sketchLastMid = null;   // dernier point RÉELLEMENT tracé (fin du dernier segment dessiné)
+
+// (Ré)initialise le canvas à la taille réelle de son affichage (nécessaire
+// au ratio d'écran des iPad Retina) et y charge un tracé existant le cas
+// échéant. Appelée à l'ouverture de la modale et par le bouton « Effacer ».
+function initSketchCanvas(existingDataUrl) {
+  const canvas = el('sketch-canvas');
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, Math.round(rect.width * dpr));
+  canvas.height = Math.max(1, Math.round(rect.height * dpr));
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, rect.width, rect.height);
+  ctx.strokeStyle = '#1A2744'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  sketchHasInk = !!existingDataUrl;
+  sketchLastPoint = null; sketchLastMid = null; // pas de trait en cours sur un canvas qu'on vient d'(ré)initialiser
+  if (existingDataUrl) {
+    const img = new Image();
+    img.onload = () => ctx.drawImage(img, 0, 0, rect.width, rect.height);
+    img.src = existingDataUrl;
+  }
+}
+
+function clearSketch() { initSketchCanvas(null); }
+
+function sketchPos(e) {
+  const r = el('sketch-canvas').getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+// Écouteurs attachés une seule fois (pas via le dispatcher délégué : le
+// dessin est une interaction continue, pas un simple tap).
+// Lissage du tracé : relier les points bruts par des segments droits donne
+// un rendu facetté, surtout sur les courbes. On trace plutôt une courbe de
+// Bézier quadratique entre chaque paire de points, dont l'extrémité est leur
+// milieu — technique standard pour un rendu de dessin libre arrondi, sans
+// bibliothèque. Chaque appel ne dessine QUE le nouveau petit segment (du
+// dernier point tracé au nouveau milieu) : on rouvre un chemin à chaque
+// point plutôt que de garder un seul chemin ouvert depuis le pointerdown,
+// pour éviter de redessiner tout le trait à chaque mouvement (coûteux sur
+// un tracé long, et qui épaissirait l'anti-aliasing des premiers segments).
+function sketchAddPoint(ctx, p) {
+  if (!sketchLastPoint) { sketchLastPoint = p; sketchLastMid = p; return; }
+  const mid = { x: (sketchLastPoint.x + p.x) / 2, y: (sketchLastPoint.y + p.y) / 2 };
+  ctx.beginPath();
+  ctx.moveTo(sketchLastMid.x, sketchLastMid.y);
+  ctx.quadraticCurveTo(sketchLastPoint.x, sketchLastPoint.y, mid.x, mid.y);
+  ctx.stroke();
+  sketchLastPoint = p;
+  sketchLastMid = mid;
+}
+
+function wireSketchCanvas() {
+  const c = el('sketch-canvas');
+  c.addEventListener('pointerdown', e => {
+    sketchDrawing = true; sketchHasInk = true;
+    const ctx = c.getContext('2d'); const p = sketchPos(e);
+    sketchLastPoint = p; sketchLastMid = p;
+    // Point immédiat au contact : sans ça, un simple appui sans mouvement
+    // (un point final, un accent…) ne laisserait aucune trace, puisque
+    // sketchAddPoint ne dessine qu'à partir du DEUXIÈME point du trait.
+    // Un segment de longueur nulle avec lineCap 'round' dessine un point rond.
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    c.setPointerCapture(e.pointerId);
+  });
+  c.addEventListener('pointermove', e => {
+    if (!sketchDrawing) return;
+    const ctx = c.getContext('2d');
+    // getCoalescedEvents (stylet/Apple Pencil) : rejoue les positions
+    // intermédiaires que le navigateur a regroupées, pour un tracé plus fin
+    // aux mouvements rapides. Se réduit silencieusement à l'événement seul
+    // si l'API n'est pas disponible.
+    const events = (e.getCoalescedEvents && e.getCoalescedEvents()) || [e];
+    events.forEach(ev => sketchAddPoint(ctx, sketchPos(ev)));
+  });
+  const stop = () => {
+    // La courbe lissée s'arrête toujours au MILIEU entre les deux derniers
+    // points, jamais sur la position réelle du relevé du stylet : on
+    // termine le trait par un petit segment droit jusqu'à ce dernier point,
+    // pour ne pas laisser d'écart visible avec l'endroit où l'utilisateur a
+    // effectivement levé la main.
+    if (sketchDrawing && sketchLastPoint && sketchLastMid &&
+        (sketchLastPoint.x !== sketchLastMid.x || sketchLastPoint.y !== sketchLastMid.y)) {
+      const ctx = c.getContext('2d');
+      ctx.beginPath();
+      ctx.moveTo(sketchLastMid.x, sketchLastMid.y);
+      ctx.lineTo(sketchLastPoint.x, sketchLastPoint.y);
+      ctx.stroke();
+    }
+    sketchDrawing = false; sketchLastPoint = null; sketchLastMid = null;
+  };
+  c.addEventListener('pointerup', stop);
+  c.addEventListener('pointercancel', stop);
+  c.addEventListener('pointerleave', stop);
+}
+
+function openReasonModal(obsKey, compId, state) {
+  pendingReason = { obsKey, compId, state };
+  const comp = currentSession.competences.find(c => c.id === compId);
+  const cur = (currentSession.observations || {})[obsKey] || {};
+  selectedReasons = obsReasons(cur).slice();
+  el('reason-modal-title').textContent = comp ? comp.label : 'Raison de la difficulté';
+  el('reason-modal-subtitle').textContent = state === 'partiel' ? 'Réussite partielle' : 'Non réussi';
+  el('reason-precision').value = cur.precision || '';
+  const list = ((comp && comp.reasons) || []).concat(['Autre']);
+  el('reason-buttons').innerHTML = list.map(r => {
+    const on = selectedReasons.indexOf(r) >= 0;
+    return '<button class="reason-btn' + (on ? ' selected' : '') + '" data-act="toggleReason" data-args="' + dataArgs(r) + '">' +
+      '<span class="rb-icon">' + (on ? '☑' : '☐') + '</span>' + escHtml(r) + '</button>';
+  }).join('');
+  el('reason-modal').classList.add('open');
+  initSketchCanvas(cur.sketch || null); // après l'ajout de .open : le canvas doit être visible pour mesurer sa taille
+}
+
+function toggleReason(r, btn) {
+  const i = selectedReasons.indexOf(r);
+  if (i < 0) selectedReasons.push(r); else selectedReasons.splice(i, 1);
+  btn.classList.toggle('selected', i < 0);
+  btn.querySelector('.rb-icon').textContent = i < 0 ? '☑' : '☐';
+}
+
+function closeReasonModal() {
+  el('reason-modal').classList.remove('open');
+  pendingReason = null;
+}
+
+async function saveReason() {
+  if (!pendingReason) { closeReasonModal(); return; }
+  const { obsKey, compId, state } = pendingReason;
+  const sketch = sketchHasInk ? el('sketch-canvas').toDataURL('image/png') : null;
+  await setObsState(obsKey, state, compId, selectedReasons.slice(), el('reason-precision').value.trim(), sketch);
+  closeReasonModal();
+  toast('Observation enregistrée', 'success', 1500);
+}
+
+// ============================================================
+// SAUVEGARDE AUTOMATIQUE
+// ============================================================
+// Chaque saisie d'observation sauvegarde déjà immédiatement (setObsState).
+// Ces deux écouteurs sont un filet de sécurité supplémentaire : mise en
+// veille de l'iPad (visibilitychange) et fermeture d'onglet (pagehide),
+// pour ne jamais perdre une saisie même en cas de sauvegarde en cours.
+async function saveCurrentSession() {
+  if (!currentSession) return;
+  await dbPut('sessions', currentSession);
+}
+
+// Auto-save à la veille
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && currentSession) {
+    saveCurrentSession();
+  }
+});
+window.addEventListener('pagehide', () => {
+  if (currentSession) saveCurrentSession();
+});
+
+// ============================================================
+// FIN DE SÉANCE
+// ============================================================
+// Marque la séance comme terminée (elle n'apparaît plus comme « en cours »
+// sur l'accueil) et enchaîne sur la synthèse. Les bilans PDF restent
+// accessibles après coup, qu'une séance soit terminée ou non.
+function showConfirmEndSession() {
+  showConfirm(
+    'Terminer la séance ?',
+    'La séance sera marquée comme terminée. Vous pourrez toujours consulter les bilans.',
+    endSession
+  );
+}
+
+async function endSession() {
+  currentSession.finished = true;
+  currentSession.finishedAt = Date.now();
+  await saveCurrentSession();
+  toast('Séance terminée', 'success');
+  showSynthese();
+}
+
+// ============================================================
+// SYNTHÈSE ENSEIGNANT
+// ============================================================
+// Vue de fin de séance (view-synthese) : KPIs globaux, taux de réussite par
+// compétence (getCompStats), liste « à revoir en priorité » (élèves ayant
+// au moins un « À revoir », avec le motif si saisi) et liste des élèves
+// jamais observés individuellement. Point d'entrée vers la liste des
+// bilans PDF (showBilanList).
+function showSynthese() {
+  renderSynthese();
+  showView('view-synthese');
+}
+
+function renderSynthese() {
+  const obs   = currentSession.observations || {};
+  const comps = currentSession.competences || [];
+  const groups = currentSession.groups || [];
+  const students = sessionStudents;
+
+  // KPIs
+  const totalObs = Object.values(obs).filter(o => o.state !== 'nonvu').length;
+  const totalSlots = computeTotalSlots(groups, comps);
+  const nonVuCount = totalSlots - totalObs;
+
+  el('synth-kpi-row').innerHTML = `
+    <div class="synth-kpi"><div class="kpi-val">${students.length}</div><div class="kpi-label">Élèves</div></div>
+    <div class="synth-kpi"><div class="kpi-val">${totalObs}</div><div class="kpi-label">Observations</div></div>
+    <div class="synth-kpi warn"><div class="kpi-val">${nonVuCount}</div><div class="kpi-label">Non vus</div></div>
+  `;
+
+  // Barres de réussite
+  let barsHtml = '';
+  comps.forEach(c => {
+    const { reussi, total } = getCompStats(c, groups, obs);
+    const pct = total > 0 ? Math.round(100 * reussi / total) : 0;
+    barsHtml += `
+      <div class="comp-bar-row">
+        <div class="comp-bar-label">${escHtml(c.label)}</div>
+        <span class="comp-bar-scope ${c.scope==='individual'?'ind':'col'}">${c.scope==='individual'?'Ind':'Col'}</span>
+        <div class="comp-bar-track">
+          <div class="comp-bar-fill ${pct<75?'orange':''}" style="width:${pct}%"></div>
+        </div>
+        <div class="comp-bar-pct">${pct} %</div>
+      </div>`;
+  });
+  el('synth-comp-bars').innerHTML = barsHtml || '<div style="color:var(--text-muted);font-size:14px;padding:8px">Aucune donnée</div>';
+
+  // À revoir en priorité
+  const priorities = getStudentPriorities(groups, comps, obs, students);
+  el('synth-attention').innerHTML = priorities.length
+    ? priorities.map(p => `
+        <div class="attention-row" data-act="openGroupObsForStudent" data-args="${dataArgs(p.sk)}">
+          <div style="flex:1">
+            <div class="attention-name">${escHtml(p.name)}</div>
+            <div class="attention-tags">${p.issues.map(i => `<span class="attention-tag">${i}</span>`).join('')}</div>
+          </div>
+        </div>`).join('')
+    : '<div class="attention-row" style="color:var(--text-muted)">Aucune difficulté relevée 🎉</div>';
+
+  // Non observés
+  const nonObserves = students.filter(s => {
+    const sk = studentKey(s);
+    const group = groups.find(g => g.studentKeys.includes(sk));
+    if (!group) return true;
+    const indComps = comps.filter(c => c.scope === 'individual');
+    return indComps.every(c => {
+      const key = obsKeyInd(sk, c);
+      return !obs[key] || obs[key].state === 'nonvu';
+    });
+  });
+  el('synth-nonvus').innerHTML = nonObserves.length
+    ? nonObserves.map(s => `
+        <div class="attention-row">
+          <div class="attention-name">${escHtml(studentLabel(s))}</div>
+        </div>`).join('')
+    : '<div class="attention-row" style="color:var(--text-muted)">Tous les élèves ont été observés</div>';
+}
+
+function computeTotalSlots(groups, comps) {
+  let n = 0;
+  groups.forEach(g => {
+    comps.forEach(c => {
+      if (c.scope === 'collective') n++;
+      else n += g.studentKeys.length;
+    });
+  });
+  return n;
+}
+
+function getCompStats(comp, groups, obs) {
+  let reussi = 0, total = 0;
+  groups.forEach(g => {
+    if (comp.scope === 'collective') {
+      const k = obsKeyCol(g, comp);
+      if (obs[k] && obs[k].state !== 'nonvu') {
+        total++;
+        if (obs[k].state === 'reussi') reussi++;
+        else if (obs[k].state === 'partiel') reussi += 0.5;
+      }
+    } else {
+      g.studentKeys.forEach(sk => {
+        const k = obsKeyInd(sk, comp);
+        if (obs[k] && obs[k].state !== 'nonvu') {
+          total++;
+          if (obs[k].state === 'reussi') reussi++;
+          else if (obs[k].state === 'partiel') reussi += 0.5;
+        }
+      });
+    }
+  });
+  return { reussi, total };
+}
+
+function getStudentPriorities(groups, comps, obs, students) {
+  const result = [];
+  students.forEach(s => {
+    const sk = studentKey(s);
+    const group = groups.find(g => g.studentKeys.includes(sk));
+    if (!group) return;
+    const issues = [];
+    comps.forEach(c => {
+      let k, o;
+      k = obsKeyOf(c, group, sk);
+      o = obs[k];
+      if (o && o.state === 'non') issues.push(c.label);
+    });
+    if (issues.length) result.push({ name: studentLabel(s), sk, issues });
+  });
+  return result;
+}
+
+// ============================================================
+// CALCUL DE LA NOTE
+// ============================================================
+// Formule (barème configurable par séance, session.noteMax, 20 par défaut) :
+//   pour chaque compétence du barème de l'élève (ses collectives de groupe +
+//   ses individuelles), Réussi = poids plein, Partiel = poids × session.partialPts
+//   (0,5 par défaut), À revoir = 0. Non vu est exclu du calcul par défaut
+//   (session.nonvuMode='exclude') ou compté 0 si nonvuMode='zero'.
+//   note = (somme des points obtenus / somme des poids pris en compte) × noteMax,
+//   arrondie au dixième. Les compétences collectives comptent une fois par
+//   élève du groupe (le même résultat de groupe est reporté à chacun).
+function computeStudentNote(student, session) {
+  const obs    = session.observations || {};
+  const comps  = session.competences  || [];
+  const groups = session.groups       || [];
+  const sk     = studentKey(student);
+  const group  = groups.find(g => g.studentKeys.includes(sk));
+  if (!group) return null;
+
+  const pp = typeof session.partialPts === 'number' ? session.partialPts : 0.5;
+  const nonvuMode = session.nonvuMode || 'exclude';
+
+  let totalPoids = 0, totalPoints = 0;
+
+  comps.forEach(c => {
+    let key;
+    key = obsKeyOf(c, group, sk);
+
+    const o = obs[key] || { state:'nonvu' };
+
+    if (o.state === 'nonvu' && nonvuMode === 'exclude') return;
+
+    totalPoids += c.poids;
+    if      (o.state === 'reussi')  totalPoints += c.poids;
+    else if (o.state === 'partiel') totalPoints += c.poids * pp;
+    // 'non' et 'nonvu' (si mode=zero) : 0 points
+  });
+
+  if (totalPoids === 0) return null;
+  // Note ramenée au barème de la séance (20 par défaut), arrondie au dixième
+  const max = typeof session.noteMax === 'number' && session.noteMax > 0 ? session.noteMax : 20;
+  const note = Math.round((totalPoints / totalPoids) * max * 10) / 10;
+  return Math.min(max, note);
+}
+
+function noteMaxOf(session) { return typeof session.noteMax === 'number' && session.noteMax > 0 ? session.noteMax : 20; }
+
+// ============================================================
+// BILANS : LISTE FILTRABLE
+// ============================================================
+// view-bilans-list : recherche par NOM, filtre par classe et par groupe,
+// tri (NOM / note / groupe). bilanOrder mémorise l'ordre affiché après
+// filtrage/tri ; il pilote la navigation précédent/suivant du bilan ouvert
+// (bilanNavigate) et l'export groupé (exportAllPDF), qui exporte toujours
+// exactement les bilans actuellement affichés, pas tous les élèves — sauf si
+// une sélection manuelle est en cours (bilanSelection) : voir exportAllPDF.
+let bilanOrder = [];
+let bilanSelection = new Set(); // indices (dans sessionStudents) cochés manuellement
+function normStr(v) { return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+function bilanGroupName(st) {
+  const g = currentSession.groups.find(x => x.studentKeys.includes(studentKey(st)));
+  return g ? g.name : '';
+}
+
+function showBilanList() {
+  bilanSelection = new Set(); // repart de zéro à chaque ouverture de l'écran (pas à chaque filtrage)
+  const classes = [...new Set(sessionStudents.map(st => st.classe).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
+  el('bf-q').value = '';
+  el('bf-sort').value = 'nom';
+  el('bf-classe').innerHTML = '<option value="">Toutes les classes</option>' + classes.map(c => '<option value="' + escHtml(c) + '">' + escHtml(c) + '</option>').join('');
+  el('bf-group').innerHTML = '<option value="">Tous les groupes</option>' + currentSession.groups.map(g => '<option value="' + escHtml(g.name) + '">Groupe ' + escHtml(g.name) + '</option>').join('');
+  refreshBilanList();
+  showView('view-bilans-list');
+}
+
+function refreshBilanList() {
+  const q = normStr(el('bf-q').value), cl = el('bf-classe').value, gr = el('bf-group').value, sort = el('bf-sort').value;
+  const st = i => sessionStudents[i];
+  const note = i => computeStudentNote(st(i), currentSession);
+  const byNom = (a, b) => st(a).nom.localeCompare(st(b).nom, 'fr') || st(a).prenom.localeCompare(st(b).prenom, 'fr');
+  const idx = sessionStudents.map((x, i) => i).filter(i =>
+    (!q || normStr(st(i).nom + ' ' + st(i).prenom).includes(q)) && (!cl || st(i).classe === cl) && (!gr || bilanGroupName(st(i)) === gr));
+  if (sort === 'note') idx.sort((a, b) => ((note(b) === null ? -1 : note(b)) - (note(a) === null ? -1 : note(a))) || byNom(a, b));
+  else if (sort === 'groupe') idx.sort((a, b) => bilanGroupName(st(a)).localeCompare(bilanGroupName(st(b)), 'fr', { numeric: true }) || byNom(a, b));
+  else idx.sort(byNom);
+  bilanOrder = idx;
+  el('bilans-count').textContent = idx.length + ' / ' + sessionStudents.length + ' élèves';
+  el('bilans-selectall-btn').textContent = (idx.length && idx.every(i => bilanSelection.has(i))) ? '☑ Tout désélectionner' : '☐ Tout sélectionner';
+  updateBilanExportLabel();
+  el('bilans-list-items').innerHTML = idx.map(i => {
+    const n = note(i), gn = bilanGroupName(st(i));
+    return '<div class="student-list-item" data-act="openBilan" data-args="' + dataArgs(i) + '">' +
+      '<input type="checkbox" class="bilan-check" data-act="toggleBilanSelect" data-args="' + dataArgs(i) + '"' + (bilanSelection.has(i) ? ' checked' : '') + '>' +
+      '<div class="sli-avatar" style="background:var(--navy)">' + escHtml((st(i).nom || '?').charAt(0)) + '</div>' +
+      '<div class="sli-info"><div class="sli-name"><strong>' + escHtml(st(i).nom) + '</strong> ' + escHtml(st(i).prenom) + '</div>' +
+      '<div class="sli-group">' + escHtml([st(i).classe || currentSession.classe, gn ? 'Groupe ' + gn : ''].filter(Boolean).join(' · ')) + '</div></div>' +
+      '<div class="sli-score">' + (n !== null ? '<div class="sli-score-num">' + n.toFixed(1) + '</div><div class="sli-score-label">/' + noteMaxOf(currentSession) + '</div>' : '<div class="badge badge-grey">-</div>') + '</div></div>';
+  }).join('') || '<div style="color:var(--text-muted);padding:12px">Aucun élève ne correspond.</div>';
+  el('bilans-list-items').innerHTML += '<div style="font-size:13px;color:var(--text-muted);text-align:center;max-width:640px;margin:10px auto 0;padding:0 8px">\u{1F4A1} Dans l\'aper\u00e7u d\'impression qui s\'ouvre\u00a0: pincez la page avec deux doigts pour zoomer, une ic\u00f4ne de partage appara\u00eet alors en haut \u00e0 droite \u2014 choisissez \u00ab\u00a0Enregistrer dans Fichiers\u00a0\u00bb pour obtenir le PDF.</div>';
+}
+
+// La sélection (cases à cocher) permet d'exporter un sous-ensemble précis ;
+// sans rien cocher, le bouton exporte tous les bilans actuellement affichés
+// (donc « la totalité » si aucun filtre n'est actif). toggleBilanSelect est
+// enregistrée dans EL_ACTIONS car elle a besoin de l'état de la case cochée.
+function toggleBilanSelect(checkbox, event, i) {
+  if (checkbox.checked) bilanSelection.add(i); else bilanSelection.delete(i);
+  updateBilanExportLabel();
+  el('bilans-selectall-btn').textContent = (bilanOrder.length && bilanOrder.every(j => bilanSelection.has(j))) ? '☑ Tout désélectionner' : '☐ Tout sélectionner';
+}
+
+function toggleSelectAllBilans() {
+  const allSelected = bilanOrder.length > 0 && bilanOrder.every(i => bilanSelection.has(i));
+  if (allSelected) bilanOrder.forEach(i => bilanSelection.delete(i));
+  else bilanOrder.forEach(i => bilanSelection.add(i));
+  refreshBilanList();
+}
+
+function updateBilanExportLabel() {
+  const n = bilanSelection.size;
+  el('bilans-export-btn').textContent = n ? '⬇ Exporter la sélection (' + n + ')' : '⬇ Exporter les bilans affichés (' + bilanOrder.length + ')';
+  el('bilans-csv-btn').textContent = n ? 'CSV Pronote (' + n + ')' : 'CSV Pronote (' + bilanOrder.length + ')';
+}
+
+// Échappement CSV minimal : un champ contenant le séparateur, un guillemet
+// ou un retour à la ligne est entouré de guillemets (doublés à l'intérieur).
+function csvField(v) {
+  v = String(v);
+  return /[;"\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}
+
+// Export CSV « Nom Prénom / Note », pour import des notes dans Pronote.
+// Respecte la même granularité que l'export PDF : la sélection si elle
+// existe, sinon tous les bilans actuellement affichés (filtre compris).
+// Séparateur point-virgule, décimale avec virgule, BOM UTF-8 : conventions
+// françaises attendues par Pronote (cf. son propre export, vu en virgule
+// flottante jamais utilisée côté Pronote).
+function exportBilansCSV() {
+  const idx = bilanSelection.size ? bilanOrder.filter(i => bilanSelection.has(i)) : bilanOrder;
+  if (!idx.length) { toast('Aucun élève à exporter', 'warn'); return; }
+  const lines = ['Nom Prénom;Note'];
+  idx.forEach(i => {
+    const st = sessionStudents[i];
+    const note = computeStudentNote(st, currentSession);
+    const noteStr = note !== null ? note.toFixed(1).replace('.', ',') : '';
+    lines.push(csvField((st.nom + ' ' + st.prenom).trim()) + ';' + csvField(noteStr));
+  });
+  downloadFile('notes-pronote-' + slugify(currentSession.tpTitle) + '.csv', '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  toast('CSV exporté', 'success');
+}
+
+function openBilan(idx) {
+  currentBilanIdx = idx;
+  renderBilan();
+  showView('view-bilan');
+}
+
+function bilanNavigate(delta) {
+  const order = bilanOrder.length ? bilanOrder : sessionStudents.map((x, i) => i);
+  const pos = order.indexOf(currentBilanIdx) + delta;
+  if (pos < 0 || pos >= order.length) return;
+  currentBilanIdx = order[pos];
+  renderBilan();
+  el('bilan-scroll').scrollTop = 0;
+}
+
+function renderBilan() {
+  const student = sessionStudents[currentBilanIdx];
+  const session = currentSession;
+  const bo = bilanOrder.length ? bilanOrder : sessionStudents.map((x, i) => i);
+  el('bilan-prev-btn').disabled = bo.indexOf(currentBilanIdx) <= 0;
+  el('bilan-next-btn').disabled = bo.indexOf(currentBilanIdx) >= bo.length - 1;
+
+  el('bilan-scroll').innerHTML = generateBilanHTML(student, session) + '<div style="font-size:13px;color:var(--text-muted);text-align:center;max-width:640px;margin:10px auto 0;padding:0 8px">\u{1F4A1} Dans l\'aper\u00e7u d\'impression qui s\'ouvre\u00a0: pincez la page avec deux doigts pour zoomer, une ic\u00f4ne de partage appara\u00eet alors en haut \u00e0 droite \u2014 choisissez \u00ab\u00a0Enregistrer dans Fichiers\u00a0\u00bb pour obtenir le PDF.</div>';
+}
+
+// ============================================================
+// BILAN PDF : GÉNÉRATION
+// ============================================================
+// generateBilanHTML() produit le gabarit HTML du bilan d'un élève (aperçu
+// dans l'app ET contenu imprimé, cf. section suivante) : note, détail des
+// compétences individuelles et collectives (avec motif/précision si
+// saisis), conseils automatiques (generateAdvice, activables/désactivables
+// par séance ou modèle). Le bloc « Points à améliorer » a été retiré
+// (redondant avec le détail déjà affiché ligne par ligne).
+function generateBilanHTML(student, session) {
+  const obs    = session.observations || {};
+  const comps  = session.competences  || [];
+  const groups = session.groups       || [];
+  const sk     = studentKey(student);
+  const group  = groups.find(g => g.studentKeys.includes(sk));
+  const note   = computeStudentNote(student, session);
+  const pp     = typeof session.partialPts === 'number' ? session.partialPts : 0.5;
+
+  const indComps = comps.filter(c => c.scope === 'individual');
+  const colComps = comps.filter(c => c.scope === 'collective');
+
+  // Lignes individuelles
+  const indRows = indComps.map(c => {
+    const key = obsKeyInd(sk, c);
+    const o = key ? (obs[key] || { state:'nonvu' }) : { state:'nonvu' };
+    return { label: c.label, state: o.state, comment: obsReasonText(o), sketch: o.sketch || null };
+  });
+
+  // Lignes collectives
+  const colRows = colComps.map(c => {
+    const key = group ? obsKeyCol(group, c) : null;
+    const o = key ? (obs[key] || { state:'nonvu' }) : { state:'nonvu' };
+    return { label: c.label, state: o.state, comment: obsReasonText(o), sketch: o.sketch || null };
+  });
+
+  // Conseils
+  const adviceList = session.advice ? generateAdvice(indRows, colRows) : [];
+
+  function stateChip(state) {
+    const map = { reussi:'r', partiel:'p', non:'n', nonvu:'nv' };
+    const labels = { reussi:'Réussi', partiel:'Partiel', non:'À revoir', nonvu:'Non observé' };
+    return `<span class="pdf-result-chip ${map[state]||'nv'}">${labels[state]||state}</span>`;
+  }
+  // Texte tapé + note manuscrite (si saisie au stylet) : l'un, l'autre, ou les deux.
+  function commentCell(r) {
+    const text = r.comment ? escHtml(r.comment) : '';
+    const img = r.sketch ? `<img src="${r.sketch}" alt="Note manuscrite" style="max-width:100%;max-height:48px;display:block;margin-top:${text?'4px':'0'}">` : '';
+    return (text + img) || '—';
+  }
+
+  const dateStr = new Date(session.createdAt).toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'});
+
+  return `
+    <div class="pdf-preview">
+      <div class="pdf-header">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="pdf-school">${escHtml(student.classe || session.classe)}</div>
+            <div class="pdf-school">Date : ${dateStr}</div>
+          </div>
+          <div class="pdf-student-name">${escHtml(studentLabel(student))}</div>
+        </div>
+        <div class="pdf-title">TP — ${escHtml(session.tpTitle)}</div>
+        <div style="font-size:13px;color:var(--text-muted);text-align:center">Bilan individuel</div>
+      </div>
+
+      <div class="pdf-note-block">
+        <div>
+          <div class="pdf-note-label">Note globale</div>
+          <div>
+            <span class="pdf-note-val">${note !== null ? note.toFixed(1) : '—'}</span>
+            <span class="pdf-note-denom"> / ${noteMaxOf(session)}</span>
+          </div>
+          <div style="font-size:11px;opacity:.6;margin-top:4px">
+            Réussi = plein pts · Partiel = ${pp*100}% des pts · Non observé = exclu du calcul
+          </div>
+        </div>
+      </div>
+
+      ${indRows.length ? `
+        <div class="pdf-section-title">✦ Compétences individuelles</div>
+        <table class="pdf-table">
+          <colgroup><col class="col-comp"><col class="col-result"><col class="col-comment"></colgroup>
+          <tr><th>Compétence</th><th>Résultat</th><th>Commentaire</th></tr>
+          ${indRows.map(r => `
+            <tr>
+              <td>${escHtml(r.label)}</td>
+              <td>${stateChip(r.state)}</td>
+              <td style="color:var(--text-soft);font-size:12px">${commentCell(r)}</td>
+            </tr>`).join('')}
+        </table>` : ''}
+
+      ${colRows.length && group ? `
+        <div class="pdf-section-title">✦ Compétences collectives du groupe ${escHtml(group.name)}</div>
+        <table class="pdf-table">
+          <colgroup><col class="col-comp"><col class="col-result"><col class="col-comment"></colgroup>
+          <tr><th>Compétence</th><th>Résultat du groupe</th><th>Commentaire</th></tr>
+          ${colRows.map(r => `
+            <tr>
+              <td>${escHtml(r.label)}</td>
+              <td>${stateChip(r.state)}</td>
+              <td style="color:var(--text-soft);font-size:12px">${commentCell(r)}</td>
+            </tr>`).join('')}
+        </table>` : ''}
+
+      ${adviceList.length ? `
+        <div class="pdf-advice-block">
+          <div class="tbl-title">💡 Conseils pour progresser</div>
+          <ul>${adviceList.map(a => `<li>${a}</li>`).join('')}</ul>
+        </div>` : ''}
+
+      <div class="pdf-footer">Document individuel — LabObserve · ${dateStr}</div>
+    </div>`;
+}
+
+function generateAdvice(indRows, colRows) {
+  const advice = [];
+  const all = [...indRows, ...colRows];
+  if (all.some(r => r.state==='non' && r.label.toLowerCase().includes('tare')))
+    advice.push('Avant chaque mesure de masse, vérifie que la balance affiche bien 0,00 g à vide.');
+  if (all.some(r => r.state!=='reussi' && r.label.toLowerCase().includes('ménisque')))
+    advice.push('Pour lire le volume, place tes yeux au niveau du liquide et lis au bas du ménisque.');
+  if (all.some(r => r.state!=='reussi' && r.label.toLowerCase().includes('unité')))
+    advice.push("Pense à toujours écrire l'unité à côté de ton résultat (g/mL, kg/L…).");
+  if (all.some(r => r.state!=='reussi' && r.label.toLowerCase().includes('calcul')))
+    advice.push('Pour la masse volumique : ρ = m ÷ V. Pense à vérifier que tu n\'as pas inversé la formule.');
+  if (all.some(r => r.state!=='reussi' && r.label.toLowerCase().includes('sécurité')))
+    advice.push('La blouse et les lunettes doivent être portées dès l\'entrée en salle de TP.');
+  if (!advice.length && all.some(r => r.state==='partiel'))
+    advice.push('Relis deux fois tes mesures avant de noter ta valeur finale.');
+  return advice;
+}
+
+// ============================================================
+// BILAN PDF : EXPORT / IMPRESSION
+// ============================================================
+// Pas de génération de PDF côté script : on ouvre une fenêtre avec le même
+// gabarit HTML que l'aperçu (generateBilanHTML) et sa propre feuille de
+// style autonome (dupliquée ici volontairement — la fenêtre imprimée n'a
+// pas accès aux styles de la page d'origine), puis on déclenche window.print().
+// Sur iPad, c'est la boîte de dialogue Safari qui propose Enregistrer en
+// PDF / Partager / AirDrop.
+function exportCurrentPDF() {
+  const student = sessionStudents[currentBilanIdx];
+  const html = generateBilanHTML(student, currentSession);
+  printBilan(html, studentLabel(student));
+}
+
+function exportAllPDF() {
+  const idx = bilanSelection.size ? bilanOrder.filter(i => bilanSelection.has(i)) : bilanOrder;
+  if (!idx.length) { toast('Aucun élève à exporter', 'warn'); return; }
+  let html = idx.map(i => generateBilanHTML(sessionStudents[i], currentSession)).join('<div style="page-break-after:always"></div>');
+  printBilan(html, currentSession.tpTitle + ' — bilans');
+}
+
+function printBilan(bodyHtml, title) {
+  const w = window.open('', '_blank');
+  if (!w) { toast("Autorisez les popups pour exporter le PDF", 'warn', 4000); return; }
+  w.document.write(`<!DOCTYPE html><html lang="fr"><head>
+    <meta charset="UTF-8">
+    <title>${escHtml(title)}</title>
+    <style>
+      body { font-family: -apple-system, Helvetica Neue, sans-serif; color:#1A2744; margin:0; padding:20px; }
+      .pdf-preview { max-width:700px; margin:0 auto; }
+      .pdf-header { border-bottom:2px solid #1A2744; padding-bottom:12px; margin-bottom:16px; }
+      .pdf-school { font-size:12px; color:#8A94A6; }
+      .pdf-title { font-size:20px; font-weight:800; color:#1A2744; margin:4px 0; }
+      .pdf-student-name { font-size:15px; font-weight:600; }
+      .pdf-note-block { display:flex; background:#fff; color:#1A2744; border:2px solid #1A2744; border-radius:8px; padding:12px 16px; margin-bottom:16px; }
+      .pdf-note-val { font-size:32px; font-weight:900; color:#1A2744; }
+      .pdf-note-denom { font-size:18px; opacity:.55; }
+      .pdf-note-label { font-size:11px; text-transform:uppercase; letter-spacing:.05em; opacity:.6; margin-bottom:2px; }
+      .pdf-section-title { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:#8A94A6; margin:14px 0 8px; }
+      table.pdf-table { width:100%; border-collapse:collapse; font-size:13px; table-layout:fixed; }
+      table.pdf-table col.col-comp { width:32%; } table.pdf-table col.col-result { width:19%; } table.pdf-table col.col-comment { width:49%; }
+      .pdf-result-chip { white-space:nowrap; }
+      table.pdf-table th { text-align:left; padding:6px 10px; background:#E8EBF0; font-weight:700; font-size:11px; text-transform:uppercase; }
+      table.pdf-table td { padding:8px 10px; border-bottom:1px solid #E8EBF0; vertical-align:top; }
+      .pdf-result-chip { display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:10px; }
+      .pdf-result-chip.r { background:#E6F5ED; color:#2D9E5F; }
+      .pdf-result-chip.p { background:#FEF0E0; color:#D4710A; }
+      .pdf-result-chip.n { background:#FCECEA; color:#C0392B; }
+      .pdf-result-chip.nv { background:#E2E6ED; color:#8A94A6; }
+      .pdf-advice-block { background:#E6F4F2; border-left:4px solid #0A7E6E; border-radius:0 8px 8px 0; padding:12px 14px; margin:10px 0; }
+      .pdf-advice-block .tbl-title { font-weight:700; font-size:13px; color:#0A7E6E; margin-bottom:6px; }
+      ul { padding-left:18px; } li { margin-bottom:4px; }
+      .pdf-footer { font-size:11px; color:#8A94A6; text-align:center; margin-top:20px; }
+      @media print { body { padding:10px; } }
+    </style>
+  </head><body>${bodyHtml}</body></html>`);
+  w.document.close();
+  setTimeout(() => { w.print(); }, 400);
+}
+
+// ============================================================
+// BIBLIOTHÈQUE DE MODÈLES DE TP
+// ============================================================
+// Modèles réutilisables de grille de compétences, stockés dans le store
+// 'templates' et mis en cache ici (templatesCache) pour un accès synchrone
+// pendant le rendu. Deux points d'entrée dans l'UI :
+//  - Étape 2 de la création de séance : menu déroulant (remplit
+//    setupData.competences/partialPts/nonvuMode/advice/noteMax via
+//    onTemplateSelect, cf. section CRÉATION DE SÉANCE) + bouton « Enregistrer
+//    cette grille dans la bibliothèque » (promptSaveTemplate, plus bas).
+//  - Paramètres : liste des modèles enregistrés, avec Modifier (ouvre
+//    view-template-editor) et Supprimer.
+// L'édition proprement dite (ajout/suppression de compétences, barème...)
+// est partagée avec l'étape 2 du setup via gridTarget/gridEditorMode,
+// voir la section GRILLE DE COMPÉTENCES plus haut.
+let templatesCache = [];
+async function loadTemplates() { templatesCache = await dbGetAll('templates'); }
+
+function newTemplateObject() {
+  return { id: uid(), name: '', competences: [], partialPts: 0.5, nonvuMode: 'exclude', advice: true, noteMax: 20, createdAt: Date.now() };
+}
+
+async function renderSavedTemplates() {
+  await loadTemplates();
+  const c = el('saved-templates-list');
+  if (!templatesCache.length) {
+    c.innerHTML = '<div class="settings-row" style="color:var(--text-muted);font-size:14px">Aucun modèle enregistré</div>';
+    return;
+  }
+  c.innerHTML = templatesCache.map(t => `
+    <div class="settings-row">
+      <div class="settings-row-label">${escHtml(t.name)}</div>
+      <button class="btn btn-ghost btn-sm" data-act="exportTemplate" data-args="${dataArgs(t.id)}">⬇ Exporter</button>
+      <button class="btn btn-ghost btn-sm" data-act="openTemplateEditor" data-args="${dataArgs(t.id)}">✎ Modifier</button>
+      <button class="btn btn-danger btn-sm" data-act="deleteTemplate" data-args="${dataArgs(t.id)}">Supprimer</button>
+    </div>`).join('');
+}
+
+async function deleteTemplate(id) {
+  await dbDelete('templates', id);
+  templatesCache = templatesCache.filter(t => t.id !== id);
+  renderSavedTemplates();
+  toast('Modèle supprimé');
+}
+
+// Export / import d'UN modèle de TP (format distinct de l'export/import de
+// projet ci-dessous, qui porte des séances entières). Pensé pour partager
+// une grille avec un collègue ou la transférer vers un autre appareil.
+const TEMPLATE_FORMAT = 'labobserve-modele';
+const TEMPLATE_VERSION = 1;
+
+function slugify(s) {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'modele';
+}
+
+function exportTemplate(id) {
+  const t = templatesCache.find(x => x.id === id);
+  if (!t) return;
+  const payload = { format: TEMPLATE_FORMAT, version: TEMPLATE_VERSION, exportedAt: Date.now(), template: t };
+  downloadFile('modele-' + slugify(t.name) + '.json', JSON.stringify(payload, null, 2), 'application/json');
+  toast('Modèle exporté', 'success');
+}
+
+function pickTemplateFile() { el('template-input').click(); }
+
+function readTemplateFile(data) {
+  const t = data && data.template ? data.template : data;
+  if (data && data.format && data.format !== TEMPLATE_FORMAT) throw new Error('format');
+  if (!t || typeof t.name !== 'string' || !Array.isArray(t.competences)) throw new Error('shape');
+  return t;
+}
+
+async function handleTemplateImport(event) {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    const t = readTemplateFile(JSON.parse(await file.text()));
+    t.id = uid(); // toujours un nouvel identifiant : jamais d'écrasement d'un modèle existant
+    t.createdAt = Date.now();
+    await dbPut('templates', t);
+    templatesCache.push(t);
+    renderSavedTemplates();
+    toast('Modèle « ' + t.name + ' » importé', 'success');
+  } catch (e) { toast('Fichier de modèle invalide', 'warn'); }
+}
+
+// Éditeur de bibliothèque : écran dédié, indépendant de la séance en cours (gridEditorMode='template')
+async function openTemplateEditor(id) {
+  gridEditorMode = 'template';
+  if (id) {
+    const existing = templatesCache.find(t => t.id === id) || await dbGet('templates', id);
+    gridTarget = JSON.parse(JSON.stringify(existing));
+  } else {
+    gridTarget = newTemplateObject();
+  }
+  el('tpl-name').value = gridTarget.name || '';
+  renderCompEditors();
+  renderGridParams();
+  showView('view-template-editor');
+}
+
+function cancelTemplateEditor() {
+  gridEditorMode = 'setup'; gridTarget = setupData;
+  showView('view-settings');
+}
+
+async function saveTemplateEditor() {
+  const name = el('tpl-name').value.trim();
+  if (!name) { toast('Donnez un nom à ce modèle', 'warn'); return; }
+  if (!gridTarget.competences.length) { toast('Ajoutez au moins une compétence', 'warn'); return; }
+  gridTarget.name = name;
+  await dbPut('templates', gridTarget);
+  const i = templatesCache.findIndex(t => t.id === gridTarget.id);
+  if (i >= 0) templatesCache[i] = gridTarget; else templatesCache.push(gridTarget);
+  gridEditorMode = 'setup'; gridTarget = setupData;
+  showView('view-settings');
+  renderSavedTemplates();
+  toast('Modèle enregistré', 'success');
+}
+
+// Enregistrement rapide depuis l'étape 2 du setup : juste un nom, pas d'écran dédié
+let tplNameCallback = null;
+function promptSaveTemplate() {
+  if (!gridTarget.competences.length) { toast('Ajoutez au moins une compétence avant d\'enregistrer', 'warn'); return; }
+  el('tplname-input').value = setupData.tpTitle || '';
+  tplNameCallback = async (name) => {
+    const tpl = { id: uid(), name, competences: JSON.parse(JSON.stringify(gridTarget.competences)),
+      partialPts: gridTarget.partialPts, nonvuMode: gridTarget.nonvuMode, advice: gridTarget.advice,
+      noteMax: gridTarget.noteMax || 20, createdAt: Date.now() };
+    await dbPut('templates', tpl);
+    templatesCache.push(tpl);
+    refreshTemplateSelect();
+    el('setup-template-select').value = tpl.id;
+    toast('Grille enregistrée dans la bibliothèque', 'success');
+  };
+  el('tplname-modal').classList.add('open');
+}
+function closeTplNameModal() { el('tplname-modal').classList.remove('open'); tplNameCallback = null; }
+async function confirmTplName() {
+  const name = el('tplname-input').value.trim();
+  if (!name) { toast('Donnez un nom à ce modèle', 'warn'); return; }
+  const cb = tplNameCallback;
+  closeTplNameModal();
+  if (cb) await cb(name);
+}
+
+// ============================================================
+// EXPORT / IMPORT DE PROJET
+// ============================================================
+// Un « projet » LabObserve est un fichier JSON contenant une ou plusieurs
+// séances complètes (élèves, groupes, grille, observations) — c'est le
+// mécanisme de sauvegarde/partage, utilisable sans dépendre de la
+// bibliothèque de modèles ci-dessus. Déclenché depuis l'accueil (Importer
+// projet / Exporter projet) ou depuis Paramètres (Exporter). pickProjectFile
+// ouvre le sélecteur de fichier cliqué pour l'import ; purgeOldSessions
+// (fin de section) nettoie les séances terminées, sans rapport avec
+// l'import/export mais rangé ici car c'est l'autre action « Données » des
+// Paramètres.
+function pickProjectFile() { el('project-input').click(); }
+
+const PROJECT_FORMAT = 'labobserve-projet';
+const PROJECT_VERSION = 1;
+
+function downloadFile(name, text, mime) {
+  const url = URL.createObjectURL(new Blob([text], { type: mime }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000); // iOS : ne pas révoquer immédiatement
+}
+
+async function exportProjects() {
+  const sessions = await dbGetAll('sessions');
+  if (!sessions.length) { toast('Aucune séance à exporter', 'warn'); return; }
+  const payload = { format: PROJECT_FORMAT, version: PROJECT_VERSION, exportedAt: Date.now(), sessions };
+  downloadFile('labobserve-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(payload, null, 2), 'application/json');
+  toast(sessions.length + ' séance(s) exportée(s)', 'success');
+}
+
+function readProjectSessions(data) {
+  const list = data && Array.isArray(data.sessions) ? data.sessions : (data && data.competences && data.groups ? [data] : null);
+  if (!list || (data.format && data.format !== PROJECT_FORMAT)) throw new Error('format');
+  list.forEach(x => {
+    if (!x.id || !Array.isArray(x.students) || !Array.isArray(x.groups) || !Array.isArray(x.competences)) throw new Error('session');
+    x.observations = x.observations || {};
+    upgradeSession(x);
+  });
+  return list;
+}
+
+async function handleProjectImport(event) {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    const sessions = readProjectSessions(JSON.parse(await file.text()));
+    const existing = new Set((await dbGetAll('sessions')).map(x => x.id));
+    for (const x of sessions) {
+      if (existing.has(x.id)) { x.id = uid(); x.tpTitle += ' (importé)'; }
+      await dbPut('sessions', x);
+    }
+    toast(sessions.length + ' séance(s) importée(s)', 'success');
+    renderHome();
+  } catch (e) { toast('Fichier de projet invalide', 'warn'); }
+}
+
+async function purgeOldSessions() {
+  showConfirm(
+    'Supprimer les séances terminées ?',
+    'Cette action est irréversible.',
+    async () => {
+      const sessions = await dbGetAll('sessions');
+      for (const s of sessions.filter(s => s.finished)) {
+        await dbDelete('sessions', s.id);
+      }
+      toast('Séances supprimées');
+      renderHome();
+    }
+  );
+}
+
+// ============================================================
+// INITIALISATION
+// ============================================================
+// Point d'entrée exécuté au chargement de la page (appelé tout en bas du
+// fichier, après la définition du registre ACTIONS). Attache le seul
+// écouteur qui ne passe pas par le dispatcher délégué (le bouton OK de la
+// modale de confirmation, car il doit être prêt avant toute première
+// confirmation), puis prépare l'écran d'accueil.
+async function init() {
+  // Attacher les handlers DOM maintenant que le DOM est garanti prêt
+  el('confirm-ok-btn').onclick = function() { closeConfirm(); if (confirmCallback) confirmCallback(); };
+  el('about-build').textContent = APP_BUILD;
+  wireSketchCanvas();
+
+  await renderHome();
+  await renderSavedTemplates();
+  await loadRoster();
+}
+
+
+// ============================================================
+// ACTIONS : registre explicite + dispatcher d'événements délégué.
+// Le HTML déclare data-act / data-change / data-input (+ data-args JSON) ; plus aucun onclick inline ni export global.
+// ============================================================
+// Toute fonction appelée depuis un attribut data-act="..." du HTML doit
+// figurer ici (sans parenthèses). Oublier de l'ajouter se traduit par
+// « Action inconnue » dans la console au clic — pas d'échec silencieux.
+const ACTIONS = {
+  addComp,
+  addCompReasonFromInput,
+  addGroup,
+  addManualStudent,
+  adjustGroupSize,
+  bilanNavigate,
+  cancelGroupEdit,
+  cancelTemplateEditor,
+  clearGroups,
+  clearRoster,
+  clearSketch,
+  closeConfirm,
+  closeReasonModal,
+  closeTplNameModal,
+  confirmTplName,
+  deleteSessionPrompt,
+  deleteTemplate,
+  duplicateComp,
+  exportAllPDF,
+  exportBilansCSV,
+  exportCurrentPDF,
+  exportProjects,
+  exportTemplate,
+  goHome,
+  moveComp,
+  obsNavigate,
+  onTemplateSelect,
+  onUnitSelect,
+  openBilan,
+  openGroupEditor,
+  openGroupObs,
+  openGroupObsForStudent,
+  openSession,
+  openTemplateEditor,
+  pickProjectFile,
+  pickRosterFile,
+  pickTemplateFile,
+  promptSaveTemplate,
+  purgeOldSessions,
+  quickAssign,
+  randomGroups,
+  refreshBilanList,
+  removeComp,
+  removeCompReason,
+  removeFromGroup,
+  removeGroup,
+  removeStudent,
+  saveGroupEdit,
+  saveReason,
+  saveTemplateEditor,
+  selectObsStudent,
+  setAdviceOption,
+  setupNext,
+  setupPrev,
+  showBilanList,
+  showConfirmEndSession,
+  showHome,
+  showSetup,
+  showSynthese,
+  showView,
+  switchSessionTab,
+  toggleSelectAllBilans
+};
+// Actions qui ont besoin de l'élément ou de l'événement : (élément, événement, ...args)
+// Actions qui ont besoin de l'élément DOM ou de l'objet événement en plus
+// des arguments de data-args (ex. lire this.value d'un <select>).
+const EL_ACTIONS = {
+  groupAddMember: (t, e, gi) => addToGroup(gi, t.value),
+  setGridParam: (t, e, field) => setGridParam(t, field),
+  toggleBilanSelect,
+  compField: (t, e, id, field) => updateCompField(id, field, field === 'poids' ? (parseFloat(t.value) || 1) : t.value),
+  handleProjectImport: (t, e) => handleProjectImport(e),
+  handleRosterImport: (t, e) => handleRosterImport(e),
+  handleTemplateImport: (t, e) => handleTemplateImport(e),
+  toggleReason: (t, e, r) => toggleReason(r, t)
+};
+function dispatchAction(kind, e) {
+  const t = e.target && e.target.closest ? e.target.closest('[data-' + kind + ']') : null;
+  if (!t) return;
+  const name = t.getAttribute('data-' + kind);
+  const args = t.dataset.args ? JSON.parse(t.dataset.args) : [];
+  if (EL_ACTIONS[name]) EL_ACTIONS[name](t, e, ...args);
+  else if (ACTIONS[name]) ACTIONS[name](...args);
+  else console.warn('Action inconnue :', name);
+}
+['click', 'change', 'input'].forEach(k => document.addEventListener(k, e => dispatchAction(k === 'click' ? 'act' : k, e)));
+
+// Touch feedback passif
+document.addEventListener('touchstart', function(){}, { passive: true });
+
+// Bloquer l'overscroll body sur iOS sans bloquer le scroll des zones défilantes
+document.body.addEventListener('touchmove', function(e) {
+  if (e.target === document.body) e.preventDefault();
+}, { passive: false });
+
+init();
+})();
+</script>
+
+</body>
+</html>
